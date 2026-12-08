@@ -1,0 +1,41 @@
+services:
+  db:
+
+    build: ./db_distribucion
+    container_name: ad_ccess_db_container
+    restart: always
+    environment:
+      # Docker Compose busca estas variables en el archivo .env automáticamente
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+    ports:
+      - "${DB_PORT}:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+
+  backend:
+    build: ./backend
+    container_name: ad_ccess_backend
+    restart: always
+    ports:
+      - "${PORT}:${PORT}"
+    # Esta línea es clave: le dice al backend dónde encontrar su archivo .env
+    env_file:
+      - ./backend/.env
+    environment:
+      # Sobrescribimos el HOST para que el backend busque 'db' dentro de Docker
+      # y no 'localhost', sin tener que cambiar tu archivo .env original.
+      DB_HOST: db
+    depends_on:
+      - db
+  frontend:
+      build: ./Frontend/ad_ccess
+      container_name: ad_ccess_frontend
+      restart: always
+      ports:
+        - "80:80"  # El guardia solo escribe la IP o 'localhost' en el navegador
+      depends_on:
+        - backend
+volumes:
+  db_data:

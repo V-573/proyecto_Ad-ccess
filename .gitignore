@@ -18,4 +18,6 @@ yarn-error.log*
 
 #ignoro las fotos de archivos temporales de mi proyecto de usuarios
 backend/uploads/*
-!backend/uploads/.gitkeep
+!backend/uploads/.gitkeepad_ccess_db_v1.tar
+
+ad_ccess_db_v1.tar
