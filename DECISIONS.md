@@ -36,6 +36,15 @@
 - Decisión: `permitirRoles` vive únicamente en `middlewares/authMiddleware.js`.
 - Motivo: evitar copias locales con comportamientos distintos.
 
+## 2026-12-09 — Permisos de usuarios
+- Decisión: `GET /usuario/:id` permite admin o el propio usuario; `PUT` y `DELETE` solo admin.
+- Motivo: cerrar el acceso libre a datos de cualquier usuario sin romper “Mi Perfil”.
+- Consecuencia: `GET /usuarios` sigue siendo exclusivo de admin; el borrado inexistente responde `404`.
+
+## 2026-12-09 — Auth y usuarios separados
+- Decisión: `authRoutes` (login/configuración) y `usuarioRoutes` (CRUD) comparten el prefijo `/api/auth`.
+- Motivo: separar responsabilidades sin cambiar las rutas que consume el frontend.
+
 ## 2026-12-09 — Local primero, nube después
 - Decisión: configuración por variables de entorno y SQL aislado en repositories.
 - Motivo: permitir migrar a Postgres gestionado sin reescribir lógica.

@@ -20,6 +20,30 @@ export const verificarToken = (req, res, next) => {
 };
 
 
+/**
+ * Permite el acceso a un administrador o al usuario dueño del recurso
+ * identificado por :id.
+ */
+export const permitirAdminOPropio = (req, res, next) => {
+    if (!req.usuario || !req.usuario.rol) {
+        return res.status(403).json({ error: "No se encontró rol en el token" });
+    }
+
+    const rolUsuario = req.usuario.rol.toLowerCase().trim();
+
+    if (rolUsuario === 'admin') {
+        return next();
+    }
+
+    if (String(req.usuario.id) === String(req.params.id)) {
+        return next();
+    }
+
+    return res.status(403).json({
+        error: "Acceso denegado. Solo el propio usuario o un administrador."
+    });
+};
+
 export const permitirRoles = (...rolesPermitidos) => {
     return (req, res, next) => {
         // Verificamos que exista el usuario y el rol en el req (puesto por verificarToken)

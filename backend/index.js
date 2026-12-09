@@ -3,6 +3,7 @@ import cors from 'cors';
 import dotenv from 'dotenv';
 import pool from './src/config/db.js'; // IMPORTANTE: En Node con ES Modules DEBES poner la extensión .js
 import authRoutes from './src/routes/authRoutes.js';
+import usuarioRoutes from './src/routes/usuarioRoutes.js';
 import accesoRoutes from './src/routes/accesoRoutes.js';
 import fs from 'fs';
 import path from 'path';
@@ -40,6 +41,7 @@ pool.query('SELECT NOW()', (err, res) => {
 
 // Rutas
 app.use('/api/auth', authRoutes);
+app.use('/api/auth', usuarioRoutes);
 app.use('/api/acceso', accesoRoutes);
 app.use('/api/minuta', minutaRoutes);
 
