@@ -14,6 +14,8 @@ import "./assets/css/styleUsuarios.css";
 import "./assets/css/styleRegistrarUsuario.css";
 import "./assets/css/stylePerfilUsuario.css";
 import "./assets/css/styleSidebar.css";
+import "./assets/css/styleDashboard.css";
+import "./assets/css/styleConserje.css";
 
 import ConfiguracionInicial from "./pages/ConfiguracionInicial.jsx";
 import Dashboard from "./pages/Dashboard.jsx";

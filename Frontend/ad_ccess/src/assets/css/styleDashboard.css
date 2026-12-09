@@ -1,0 +1,111 @@
+/* ============================================================
+   Layout general del dashboard y componentes compartidos
+   ============================================================ */
+
+:root {
+  --sidebar-width: 260px;
+  --content-max: 1440px;
+  --panel-bg: #1c2833;
+  --panel-bg-soft: #223649;
+  --panel-border: rgba(255, 255, 255, 0.08);
+  --text-main: #e6edf3;
+  --text-muted: #9aa7b4;
+  --accent: #3498db;
+}
+
+/* Contenedor que alinea el header y el contenido, centrado con ancho máximo */
+.dashboard-content {
+  width: 100%;
+  max-width: var(--content-max);
+  margin-inline: auto;
+}
+
+/* Zona donde se renderiza la vista de cada rol */
+.dashboard-grid {
+  width: 100%;
+}
+
+.page-subtitle {
+  color: var(--text-muted);
+  margin-top: 0.5rem;
+  font-size: 1.5rem;
+}
+
+/* Títulos de sección */
+.section-title {
+  font-size: 2.2rem;
+  font-weight: 700;
+  color: var(--text-main);
+  margin-bottom: 1.6rem;
+}
+
+.activity-section {
+  width: 100%;
+  margin-bottom: 2rem;
+}
+
+/* Tarjetas genéricas */
+.noticia-card {
+  background-color: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: 1.2rem;
+  padding: 2rem;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  color: var(--text-main);
+}
+
+/* Tablas compartidas */
+.table-wrapper {
+  width: 100%;
+  max-width: var(--content-max);
+  margin-inline: auto;
+  background-color: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: 1.2rem;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  overflow-x: auto;
+}
+
+.tabla-usuarios {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.tabla-usuarios th {
+  background-color: #f1f4f9;
+  color: #4f5b76;
+  padding: 1.2rem 1.5rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  font-size: 1.2rem;
+  letter-spacing: 0.05em;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.tabla-usuarios td {
+  padding: 1.2rem 1.5rem;
+  vertical-align: middle;
+  text-align: left;
+  color: var(--text-main);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.tabla-usuarios tbody tr {
+  border-bottom: none;
+}
+
+.tabla-usuarios tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.tabla-usuarios tbody tr:hover {
+  background-color: rgba(255, 255, 255, 0.04);
+}
+
+.tabla-vacia {
+  text-align: center;
+  color: var(--text-muted);
+  padding: 2.5rem 1.5rem !important;
+}

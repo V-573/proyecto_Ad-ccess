@@ -132,21 +132,25 @@ const Dashboard = () => {
   console.log("Vista actual:", vistaActual, "Usuario:", user);
 
   return (
-    <div className="page-container" style={{ display: "flex" }}>
+    <div className="page-container">
       {/* Sidebar recibe la función para cambiar de vista si es conserje */}
       <Sidebar setVista={setVistaActual} />
 
-      <main className="layout-content" style={{ flex: 1, padding: "20px" }}>
-        <header className="page-heading-row">
-          <h1 id="page-title">Dashboard {formatRol(user?.rol)}</h1>
-          <p style={{ color: "#666", marginTop: "5px" }}>
-            Bienvenido de nuevo, <strong>{user?.nombre}</strong>
-          </p>
-        </header>
+      <main className="layout-content">
+        <div className="dashboard-content">
+          <header className="page-heading-row">
+            <div>
+              <h1 id="page-title">Dashboard {formatRol(user?.rol)}</h1>
+              <p className="page-subtitle">
+                Bienvenido de nuevo, <strong>{user?.nombre}</strong>
+              </p>
+            </div>
+          </header>
 
-        <div className="dashboard-grid">
-          {/* Aquí se renderiza el contenido según el rol y la pestaña seleccionada */}
-          {renderizarVistaDinamica()}
+          <div className="dashboard-grid">
+            {/* Aquí se renderiza el contenido según el rol y la pestaña seleccionada */}
+            {renderizarVistaDinamica()}
+          </div>
         </div>
       </main>
     </div>
