@@ -21,3 +21,4 @@ backend/uploads/*
 !backend/uploads/.gitkeepad_ccess_db_v1.tar
 
 ad_ccess_db_v1.tar
+MEMORY.md
