@@ -3,6 +3,61 @@ import { useParams, useNavigate } from 'react-router-dom';
 import Sidebar from '../components/Sidebar';
 import clienteAxios from '../api/axios';
 
+const RELACIONES_FAMILIARES = [
+    'Hijo(a)',
+    'Padre',
+    'Madre',
+    'Hermano(a)',
+    'Esposo(a)',
+    'Sobrino(a)',
+    'Abuelo(a)',
+    'Nieto(a)',
+    'Tío(a)',
+    'Cuñado(a)',
+    'Amigo(a)',
+    'Otro'
+];
+
+const normalizarRelacion = (valor) => {
+    if (!valor || typeof valor !== 'string') return '';
+    const limpio = valor.trim();
+    if (!limpio) return '';
+    const canonica = RELACIONES_FAMILIARES.find(
+        (r) => r.toLowerCase() === limpio.toLowerCase()
+    );
+    if (canonica) return canonica;
+
+    const mapa = {
+        'hijo': 'Hijo(a)',
+        'hija': 'Hijo(a)',
+        'hijo/a': 'Hijo(a)',
+        'hermano': 'Hermano(a)',
+        'hermana': 'Hermano(a)',
+        'esposo': 'Esposo(a)',
+        'esposa': 'Esposo(a)',
+        'conyuge': 'Esposo(a)',
+        'cónyuge': 'Esposo(a)',
+        'sobrino': 'Sobrino(a)',
+        'sobrina': 'Sobrino(a)',
+        'abuelo': 'Abuelo(a)',
+        'abuela': 'Abuelo(a)',
+        'nieto': 'Nieto(a)',
+        'nieta': 'Nieto(a)',
+        'tio': 'Tío(a)',
+        'tío': 'Tío(a)',
+        'tia': 'Tío(a)',
+        'tía': 'Tío(a)',
+        'cunado': 'Cuñado(a)',
+        'cunada': 'Cuñado(a)',
+        'cuñado': 'Cuñado(a)',
+        'cuñada': 'Cuñado(a)',
+        'amigo': 'Amigo(a)',
+        'amiga': 'Amigo(a)'
+    };
+
+    return mapa[limpio.toLowerCase()] || 'Otro';
+};
+
 const RegistrarUsuario = () => {
     const { id } = useParams();
     const navigate = useNavigate();
@@ -65,7 +120,12 @@ useEffect(() => {
                     });
 
                     if (u.foto) setPreview(`http://localhost:4000${u.foto}`);
-                    if (u.familiares) setMiembros(u.familiares);
+                    if (u.familiares) {
+                        setMiembros(u.familiares.map((f) => ({
+                            ...f,
+                            relacion: normalizarRelacion(f.relacion) || 'Otro'
+                        })));
+                    }
                     if (u.vehiculos) setVehiculos(u.vehiculos);
 
                 } catch (error) {
@@ -82,7 +142,9 @@ useEffect(() => {
     };
 
     const agregarMiembro = () => {
-        if (!nuevoMiembro.nombre || !nuevoMiembro.identificacion) return alert("Nombre e ID obligatorios");
+        if (!nuevoMiembro.nombre || !nuevoMiembro.identificacion) return alert("Nombre e identificación son obligatorios");
+        if (!nuevoMiembro.relacion) return alert("Selecciona la relación del familiar");
+
         setMiembros([...miembros, { ...nuevoMiembro, fotoArchivo: fotoFamiliar, preview: previewFamiliar }]);
         setNuevoMiembro({ nombre: '', identificacion: '', relacion: '' });
         setFotoFamiliar(null);
@@ -243,7 +305,16 @@ const handleSubmit = async (e) => {
                                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                                             <input type="text" placeholder="Nombre" className="input" value={nuevoMiembro.nombre} onChange={(e) => setNuevoMiembro({ ...nuevoMiembro, nombre: e.target.value })} />
                                             <input type="text" placeholder="ID" className="input" value={nuevoMiembro.identificacion} onChange={(e) => setNuevoMiembro({ ...nuevoMiembro, identificacion: e.target.value })} />
-                                            <input type="text" placeholder="Relación" className="input" value={nuevoMiembro.relacion} onChange={(e) => setNuevoMiembro({ ...nuevoMiembro, relacion: e.target.value })} />
+                                            <select
+                                                className="input"
+                                                value={nuevoMiembro.relacion}
+                                                onChange={(e) => setNuevoMiembro({ ...nuevoMiembro, relacion: e.target.value })}
+                                            >
+                                                <option value="">Seleccione una relación</option>
+                                                {RELACIONES_FAMILIARES.map((relacion) => (
+                                                    <option key={relacion} value={relacion}>{relacion}</option>
+                                                ))}
+                                            </select>
 
                                             <div className="foto-familiar-input" >
 

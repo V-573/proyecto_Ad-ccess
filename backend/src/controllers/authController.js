@@ -52,8 +52,13 @@ export const registrarAdmin = async (req, res) => {
         await UsuarioService.crearUsuarioCompleto(req.body, req.files);
         res.status(201).json({ message: "Usuario registrado con éxito" });
     } catch (error) {
-        const status = error.message === "CASA_DUPLICADA" ? 400 : 500;
-        res.status(status).json({ error: error.message });
+        if (error.message === "CASA_DUPLICADA") {
+            return res.status(400).json({ error: "La casa o apartamento ya está registrada" });
+        }
+        if (error.message === "RELACION_INVALIDA") {
+            return res.status(400).json({ error: "Selecciona una relación válida para cada familiar" });
+        }
+        res.status(500).json({ error: error.message });
     }
 };
 
@@ -88,6 +93,12 @@ console.log("Cuerpo recibido:", req.body); // Aquí verás los textos (familiare
         await UsuarioService.actualizar(req.params.id, req.body, req.files);
         res.json({ mensaje: "Usuario actualizado" });
     } catch (error) {
+        if (error.message === "CASA_DUPLICADA") {
+            return res.status(400).json({ error: "La casa o apartamento ya está registrada" });
+        }
+        if (error.message === "RELACION_INVALIDA") {
+            return res.status(400).json({ error: "Selecciona una relación válida para cada familiar" });
+        }
         res.status(500).json({ error: "Error al actualizar" });
     }
 };

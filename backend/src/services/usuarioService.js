@@ -1,6 +1,30 @@
 import pool from '../config/db.js';
 import * as AuthService from './authService.js';
 
+export const RELACIONES_FAMILIARES_PERMITIDAS = [
+    'Hijo(a)',
+    'Padre',
+    'Madre',
+    'Hermano(a)',
+    'Esposo(a)',
+    'Sobrino(a)',
+    'Abuelo(a)',
+    'Nieto(a)',
+    'Tío(a)',
+    'Cuñado(a)',
+    'Amigo(a)',
+    'Otro'
+];
+
+const normalizarRelacionFamiliar = (valor) => {
+    if (!valor || typeof valor !== 'string') return null;
+    const limpio = valor.trim();
+    if (!limpio) return null;
+    return RELACIONES_FAMILIARES_PERMITIDAS.find(
+        (r) => r.toLowerCase() === limpio.toLowerCase()
+    ) || null;
+};
+
 // --- FUNCIONES PRINCIPALES ---
 
 export const buscarPorEmail = async (email) => {
@@ -165,6 +189,11 @@ export const gestionarFamiliares = async (client, usuarioId, familiaData, archiv
     let fotoIndex = 0;
 
     for (let f of miembros) {
+        const relacion = normalizarRelacionFamiliar(f.relacion);
+        if (!relacion) {
+            throw new Error("RELACION_INVALIDA");
+        }
+
         let rutaFotoFinal = f.foto || null;
         
         // Verificamos si hay una nueva foto en el array de archivos
@@ -176,12 +205,12 @@ export const gestionarFamiliares = async (client, usuarioId, familiaData, archiv
         if (esEdicion && f.id) {
             await client.query(
                 "UPDATE familiares SET nombre = $1, identificacion = $2, relacion = $3, foto = $4 WHERE id = $5 AND usuario_id = $6",
-                [f.nombre, f.identificacion, f.relacion, rutaFotoFinal, f.id, usuarioId]
+                [f.nombre, f.identificacion, relacion, rutaFotoFinal, f.id, usuarioId]
             );
         } else {
             await client.query(
                 "INSERT INTO familiares (usuario_id, nombre, identificacion, relacion, foto) VALUES ($1, $2, $3, $4, $5)",
-                [usuarioId, f.nombre, f.identificacion, f.relacion, rutaFotoFinal]
+                [usuarioId, f.nombre, f.identificacion, relacion, rutaFotoFinal]
             );
         }
     }

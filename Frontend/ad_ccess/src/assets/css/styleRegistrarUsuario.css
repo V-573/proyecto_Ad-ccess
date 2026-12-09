@@ -268,6 +268,17 @@ border-radius: 10px;
 
 }
 
+/* Opciones de los select: fondo claro y texto oscuro para que sean legibles */
+select.input option {
+  background-color: #ffffff;
+  color: #111111;
+}
+
+select.input option:checked {
+  background-color: #2563eb;
+  color: #ffffff;
+}
+
 .cargador-contenido{
   /* display: flex;
   justify-content: center;

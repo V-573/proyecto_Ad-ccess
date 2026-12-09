@@ -180,3 +180,92 @@ html{
     border-radius: 6px;
     cursor: pointer;
 }
+
+/* --- Mi Perfil (vista dentro del dashboard) --- */
+.perfil-container {
+    width: 100%;
+    max-width: 1100px;
+}
+
+.perfil-card.perfil-card--propio {
+    max-width: none;
+    margin: 0;
+    padding: 2.4rem;
+    display: flex;
+    align-items: flex-start;
+    gap: 2.4rem;
+    background: #1c2833;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+    color: #e6edf3;
+}
+
+.perfil-card--propio .perfil-info h3 {
+    margin: 0 0 1rem 0;
+    color: #e6edf3;
+    font-size: 2.2rem;
+}
+
+.perfil-card--propio .perfil-info p {
+    margin: 0.6rem 0;
+    color: #d7e1ea;
+    font-size: 1.5rem;
+}
+
+.perfil-seccion {
+    margin-top: 2rem;
+    padding: 2.4rem;
+    background: #1c2833;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 15px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+}
+
+.perfil-seccion h3 {
+    margin: 0 0 1.6rem 0;
+    color: #e6edf3;
+    font-size: 2rem;
+}
+
+.perfil-seccion .familia-grid {
+    padding: 0;
+}
+
+.perfil-seccion .familiar-card-mini {
+    background: #223649;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    align-items: flex-start;
+    text-align: left;
+    gap: 0.8rem;
+}
+
+.perfil-seccion .familiar-card-mini:hover {
+    border-color: #3b82f6;
+}
+
+.perfil-seccion .familiar-info p {
+    margin: 0.2rem 0;
+}
+
+.familiar-nombre {
+    color: #e6edf3;
+    font-weight: 700;
+    font-size: 1.5rem;
+}
+
+.familiar-relacion {
+    color: #93c5fd;
+    font-size: 1.35rem;
+    font-weight: 600;
+}
+
+.familiar-id {
+    color: #9aa7b4;
+    font-size: 1.25rem;
+}
+
+.perfil-vacio {
+    color: #9aa7b4;
+    font-size: 1.5rem;
+    margin: 0;
+}
