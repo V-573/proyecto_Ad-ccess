@@ -16,9 +16,10 @@ npm-debug.log*
 yarn-error.log*
 .DS_Store
 
-#ignoro las fotos de archivos temporales de mi proyecto de usuarios
+# Uploads locales
 backend/uploads/*
-!backend/uploads/.gitkeepad_ccess_db_v1.tar
+!backend/uploads/.gitkeep
 
+# Archivos locales / no versionados
 ad_ccess_db_v1.tar
 MEMORY.md
