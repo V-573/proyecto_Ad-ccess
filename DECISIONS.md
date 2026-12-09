@@ -1,0 +1,41 @@
+# DECISIONS.md — Decisiones vigentes
+
+> Solo decisiones activas. Eliminar o reemplazar las obsoletas.
+
+## 2026-12-09 — Backend en 3 capas
+- Decisión: `routes -> controllers -> services -> repositories`.
+- Motivo: legibilidad y separación de responsabilidades.
+- Descartado: 4 capas con DAO separado (duplicaría repositories en este tamaño).
+
+## 2026-12-09 — PostgreSQL con `pg`, sin ORM
+- Decisión: mantener `pg` y SQL parametrizado.
+- Motivo: simplicidad y control; el proyecto no requiere ORM.
+
+## 2026-12-09 — Paginación en cliente
+- Decisión: 10 registros por página en Minuta, Visitantes e Historial.
+- Motivo: los endpoints devuelven la lista completa; suficiente para el volumen actual.
+
+## 2026-12-09 — Relaciones familiares predefinidas
+- Decisión: lista cerrada de relaciones; “Otro” sin texto libre.
+- Motivo: consistencia de datos y validación frontend/backend.
+
+## 2026-12-09 — “Seguridad” visible con compatibilidad de rol
+- Decisión: mostrar “Seguridad” en la UI y aceptar `conserje` y `seguridad` en permisos.
+- Motivo: evitar romper usuarios existentes sin migrar la BD.
+- Pendiente: `UPDATE usuarios SET rol='seguridad' WHERE rol='conserje'` (requiere aprobación).
+
+## 2026-12-09 — Errores de negocio tipados
+- Decisión: `AppError` con `code`, `status` y `message`; `errorMiddleware` centraliza la respuesta.
+- Motivo: evitar comparar strings y unificar el manejo de errores.
+
+## 2026-12-09 — Transacciones centralizadas
+- Decisión: helper `withTransaction(callback)`; los repositorios aceptan `client` opcional.
+- Motivo: eliminar `BEGIN/COMMIT/ROLLBACK/release` repetidos.
+
+## 2026-12-09 — Permisos en una sola fuente
+- Decisión: `permitirRoles` vive únicamente en `middlewares/authMiddleware.js`.
+- Motivo: evitar copias locales con comportamientos distintos.
+
+## 2026-12-09 — Local primero, nube después
+- Decisión: configuración por variables de entorno y SQL aislado en repositories.
+- Motivo: permitir migrar a Postgres gestionado sin reescribir lógica.

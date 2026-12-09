@@ -1,0 +1,28 @@
+# Spec: Acceso y Visitantes
+
+## Endpoints — base `/api/acceso`
+| Método | Ruta | Roles | Descripción |
+|---|---|---|---|
+| POST | `/entrada` | admin, conserje | Registra entrada |
+| PUT | `/salida/:id` | admin, conserje | Registra salida |
+| GET | `/estado-parqueadero` | admin, conserje, propietario | Cupos |
+| GET | `/historial` | admin, conserje | Historial completo |
+| GET | `/buscar-propietario?q=` | admin, conserje | Busca propietario |
+| GET | `/resumen-inicio` | admin, conserje | Presentes para dashboard |
+| GET | `/lista-gestion` | admin, conserje | Visitantes activos (detallado) |
+| GET | `/activos` | admin, conserje | Visitantes activos (reducido) |
+
+## Reglas de negocio
+- `entrada` guarda `conserje_id` = usuario autenticado.
+- Si `tiene_vehiculo = true`, valida cupo; sin cupo → `400`.
+- Placa se guarda en mayúsculas.
+- `salida` setea `fecha_salida`; si ya salió o no existe → `404`.
+- Parqueadero: `total`, `ocupados`, `disponibles` (nunca negativo).
+- Historial y listas activas ordenan por `fecha_entrada DESC`.
+- `lista-gestion`: solo `fecha_salida IS NULL`.
+- `activos` devuelve `id`, `nombre_visitante`, `identificacion`, `fecha_entrada`, `placa_vehiculo`.
+
+## Criterios de aceptación
+- Entrada/salida y cupos se comportan igual tras el refactor.
+- No se puede registrar salida dos veces.
+- El historial mantiene todos los registros.

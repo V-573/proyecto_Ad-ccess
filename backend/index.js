@@ -7,6 +7,7 @@ import accesoRoutes from './src/routes/accesoRoutes.js';
 import fs from 'fs';
 import path from 'path';
 import minutaRoutes from './src/routes/minutaRoutes.js';
+import { errorMiddleware } from './src/middlewares/errorMiddleware.js';
 dotenv.config();
 
 const app = express();
@@ -41,6 +42,10 @@ pool.query('SELECT NOW()', (err, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/acceso', accesoRoutes);
 app.use('/api/minuta', minutaRoutes);
+
+// Manejo centralizado de errores (debe ir después de las rutas)
+app.use(errorMiddleware);
+
 const PORT = process.env.PORT || 4000;
 app.listen(PORT, () => console.log(`🚀 Server en puerto ${PORT}`));
 

@@ -1,32 +1,9 @@
 import express from 'express';
 import * as accesoController from '../controllers/accesoController.js';
-import { verificarToken } from '../middlewares/authMiddleware.js'; // Solo importamos verificarToken
+import { verificarToken, permitirRoles } from '../middlewares/authMiddleware.js';
 import * as AccesoService from '../services/accesoService.js';
 
 const router = express.Router();
-
-/**
- * Middleware de Autorización Local
- * Compara el rol del token (req.usuario.rol) con los permitidos.
- * Se usa .toLowerCase() para evitar errores si en la DB dice 'Conserje' o 'conserje'.
- */
-const permitirRoles = (...rolesPermitidos) => {
-    return (req, res, next) => {
-        if (!req.usuario || !req.usuario.rol) {
-            return res.status(401).json({ error: "Usuario no identificado" });
-        }
-
-        const rolUsuario = req.usuario.rol.toLowerCase().trim();
-        const permitido = rolesPermitidos.some(rol => rol.toLowerCase() === rolUsuario);
-
-        if (!permitido) {
-            return res.status(403).json({ 
-                error: `Acceso denegado. Tu rol (${rolUsuario}) no tiene permiso.` 
-            });
-        }
-        next();
-    };
-};
 
 // --- RUTAS DE REGISTRO ---
 
