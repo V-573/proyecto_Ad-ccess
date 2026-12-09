@@ -1,8 +1,23 @@
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
+import usePaginacion from '../../hooks/usePaginacion';
+import Paginacion from '../Paginacion';
 
 const RegistroPasado = () => {
     const [historial, setHistorial] = useState([]);
+
+    const {
+        paginaActual,
+        totalPaginas,
+        totalRegistros,
+        indiceInicio,
+        indiceFin,
+        datosPagina: historialPagina,
+        paginasVisibles,
+        irAPagina,
+        anterior,
+        siguiente,
+    } = usePaginacion(historial);
 
     useEffect(() => {
         const fetchHistorial = async () => {
@@ -41,8 +56,8 @@ const RegistroPasado = () => {
                         </tr>
                     </thead>
                     <tbody>
-                        {historial.length > 0 ? (
-                            historial.map(v => (
+                        {historialPagina.length > 0 ? (
+                            historialPagina.map(v => (
                                 <tr key={v.id}>
                                     <td>
                                         <strong>{v.nombre_visitante}</strong>
@@ -73,6 +88,19 @@ const RegistroPasado = () => {
                     </tbody>
                 </table>
             </div>
+
+            <Paginacion
+                paginaActual={paginaActual}
+                totalPaginas={totalPaginas}
+                totalRegistros={totalRegistros}
+                indiceInicio={indiceInicio}
+                indiceFin={indiceFin}
+                paginasVisibles={paginasVisibles}
+                irAPagina={irAPagina}
+                anterior={anterior}
+                siguiente={siguiente}
+                etiqueta="registros"
+            />
         </div>
     );
 };

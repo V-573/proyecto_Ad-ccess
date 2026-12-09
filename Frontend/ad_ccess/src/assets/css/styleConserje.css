@@ -118,6 +118,14 @@
   font-weight: 700;
 }
 
+/* Ajuste de la paginación dentro de tarjetas con padding propio */
+.historial-container .paginacion,
+.visitantes-tabla-card .paginacion {
+  padding-left: 0;
+  padding-right: 0;
+  padding-bottom: 0;
+}
+
 /* -------------------- Visitantes -------------------- */
 .pantalla-visitantes-container {
   width: 100%;

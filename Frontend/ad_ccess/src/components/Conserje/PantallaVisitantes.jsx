@@ -1,11 +1,27 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { UserPlus, LogOut } from 'lucide-react';
+import usePaginacion from '../../hooks/usePaginacion';
+import Paginacion from '../Paginacion';
 
 const PantallaVisitantes = () => {
     const [visitantes, setVisitantes] = useState([]);
     const [resultadosPropietarios, setResultadosPropietarios] = useState([]);
     const [parqueadero, setParqueadero] = useState({ total: 0, ocupados: 0, disponibles: 0 });
+
+    const {
+        paginaActual,
+        totalPaginas,
+        totalRegistros,
+        indiceInicio,
+        indiceFin,
+        datosPagina: visitantesPagina,
+        paginasVisibles,
+        irAPagina,
+        anterior,
+        siguiente,
+        reiniciar,
+    } = usePaginacion(visitantes);
 
     const [nuevoVisitante, setNuevoVisitante] = useState({
         nombre: '',
@@ -80,6 +96,7 @@ const PantallaVisitantes = () => {
 
             // Limpiar formulario
             setNuevoVisitante({ nombre: '', identificacion: '', usuario_visitado_id: '', motivo: 'personal', observaciones: '', nombrePropietario: '', tiene_vehiculo: false, placa_vehiculo: '' });
+            reiniciar(); // El nuevo registro aparece primero en la lista
             cargarVisitantesActivos();
             actualizarCupos();
         } catch (error) {
@@ -250,8 +267,8 @@ const PantallaVisitantes = () => {
                                 </tr>
                             </thead>
                             <tbody>
-                                {visitantes.length > 0 ? (
-                                    visitantes.map(v => (
+                                {visitantesPagina.length > 0 ? (
+                                    visitantesPagina.map(v => (
                                         <tr key={v.id}>
                                             <td>
                                                 <div className="visitantes-nombre">{v.nombre_visitante}</div>
@@ -287,6 +304,19 @@ const PantallaVisitantes = () => {
                             </tbody>
                         </table>
                     </div>
+
+                    <Paginacion
+                        paginaActual={paginaActual}
+                        totalPaginas={totalPaginas}
+                        totalRegistros={totalRegistros}
+                        indiceInicio={indiceInicio}
+                        indiceFin={indiceFin}
+                        paginasVisibles={paginasVisibles}
+                        irAPagina={irAPagina}
+                        anterior={anterior}
+                        siguiente={siguiente}
+                        etiqueta="visitantes"
+                    />
                 </div>
             </div>
         </div>

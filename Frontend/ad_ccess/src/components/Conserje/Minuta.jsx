@@ -1,18 +1,31 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
 import clienteAxios from '../../api/axios';
-
-const REGISTROS_POR_PAGINA = 10;
+import usePaginacion from '../../hooks/usePaginacion';
+import Paginacion from '../Paginacion';
 
 const Minuta = () => {
     const [registros, setRegistros] = useState([]);
     const [nuevaNovedad, setNuevaNovedad] = useState('');
     const [cargando, setCargando] = useState(true);
-    const [paginaActual, setPaginaActual] = useState(1);
 
     // 1. Obtener el rol del usuario actual
     const userRaw = localStorage.getItem('usuario');
     const user = userRaw ? JSON.parse(userRaw) : null;
     const esAdmin = user?.rol?.toLowerCase() === 'admin';
+
+    const {
+        paginaActual,
+        totalPaginas,
+        totalRegistros,
+        indiceInicio,
+        indiceFin,
+        datosPagina: registrosPagina,
+        paginasVisibles,
+        irAPagina,
+        anterior,
+        siguiente,
+        reiniciar,
+    } = usePaginacion(registros);
 
     // Obtener los registros de la minuta
     const obtenerMinuta = async () => {
@@ -33,28 +46,6 @@ const Minuta = () => {
         obtenerMinuta();
     }, []);
 
-    // 2. Paginación (en el cliente, porque el endpoint devuelve todos los registros)
-    const totalPaginas = Math.max(1, Math.ceil(registros.length / REGISTROS_POR_PAGINA));
-    const indiceInicio = (paginaActual - 1) * REGISTROS_POR_PAGINA;
-    const registrosPagina = registros.slice(indiceInicio, indiceInicio + REGISTROS_POR_PAGINA);
-    const indiceFin = Math.min(indiceInicio + REGISTROS_POR_PAGINA, registros.length);
-
-    // Si la lista se reduce, evitamos quedar en una página inexistente
-    useEffect(() => {
-        if (paginaActual > totalPaginas) {
-            setPaginaActual(totalPaginas);
-        }
-    }, [paginaActual, totalPaginas]);
-
-    // Ventana de botones de página para que no se desborde cuando hay muchas
-    const paginasVisibles = useMemo(() => {
-        if (totalPaginas <= 7) {
-            return Array.from({ length: totalPaginas }, (_, i) => i + 1);
-        }
-        const inicio = Math.max(1, Math.min(paginaActual - 2, totalPaginas - 4));
-        return Array.from({ length: 5 }, (_, i) => inicio + i);
-    }, [paginaActual, totalPaginas]);
-
     const handleSubmit = async (e) => {
         e.preventDefault();
         if (!nuevaNovedad.trim()) return;
@@ -70,7 +61,7 @@ const Minuta = () => {
                 { headers: { Authorization: `Bearer ${token}` } }
             );
             setNuevaNovedad('');
-            setPaginaActual(1);
+            reiniciar();
             await obtenerMinuta();
             alert("Novedad registrada");
         } catch {
@@ -134,40 +125,19 @@ const Minuta = () => {
                     </tbody>
                 </table>
 
-                {!cargando && registros.length > 0 && (
-                    <div className="paginacion">
-                        <span className="paginacion-info">
-                            Mostrando {indiceInicio + 1}–{indiceFin} de {registros.length}
-                        </span>
-                        <div className="paginacion-controles">
-                            <button
-                                type="button"
-                                className="paginacion-btn"
-                                onClick={() => setPaginaActual((p) => Math.max(1, p - 1))}
-                                disabled={paginaActual === 1}
-                            >
-                                Anterior
-                            </button>
-                            {paginasVisibles.map((numero) => (
-                                <button
-                                    type="button"
-                                    key={numero}
-                                    className={`paginacion-btn ${numero === paginaActual ? 'activo' : ''}`}
-                                    onClick={() => setPaginaActual(numero)}
-                                >
-                                    {numero}
-                                </button>
-                            ))}
-                            <button
-                                type="button"
-                                className="paginacion-btn"
-                                onClick={() => setPaginaActual((p) => Math.min(totalPaginas, p + 1))}
-                                disabled={paginaActual === totalPaginas}
-                            >
-                                Siguiente
-                            </button>
-                        </div>
-                    </div>
+                {!cargando && (
+                    <Paginacion
+                        paginaActual={paginaActual}
+                        totalPaginas={totalPaginas}
+                        totalRegistros={totalRegistros}
+                        indiceInicio={indiceInicio}
+                        indiceFin={indiceFin}
+                        paginasVisibles={paginasVisibles}
+                        irAPagina={irAPagina}
+                        anterior={anterior}
+                        siguiente={siguiente}
+                        etiqueta="registros"
+                    />
                 )}
             </div>
         </div>

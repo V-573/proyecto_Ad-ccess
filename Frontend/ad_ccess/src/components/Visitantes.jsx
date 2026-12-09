@@ -1,8 +1,23 @@
 import React, { useEffect, useState } from 'react';
 import clienteAxios from '../api/axios';
+import usePaginacion from '../hooks/usePaginacion';
+import Paginacion from './Paginacion';
 
 const Visitantes = () => {
     const [visitantes, setVisitantes] = useState([]);
+
+    const {
+        paginaActual,
+        totalPaginas,
+        totalRegistros,
+        indiceInicio,
+        indiceFin,
+        datosPagina: visitantesPagina,
+        paginasVisibles,
+        irAPagina,
+        anterior,
+        siguiente,
+    } = usePaginacion(visitantes);
 
     useEffect(() => {
         const obtenerVisitantes = async () => {
@@ -41,9 +56,9 @@ const Visitantes = () => {
                 <tbody>
                     {
                     
-                    visitantes.length > 0 ? 
+                    visitantesPagina.length > 0 ? 
                     
-                    visitantes.map(v => (
+                    visitantesPagina.map(v => (
     <tr key={v.id} className="fila">
     <td>{v.nombre_visitante}</td>
     <td>{v.identificacion}</td>
@@ -59,6 +74,19 @@ const Visitantes = () => {
                     }
                 </tbody>
             </table>
+
+            <Paginacion
+                paginaActual={paginaActual}
+                totalPaginas={totalPaginas}
+                totalRegistros={totalRegistros}
+                indiceInicio={indiceInicio}
+                indiceFin={indiceFin}
+                paginasVisibles={paginasVisibles}
+                irAPagina={irAPagina}
+                anterior={anterior}
+                siguiente={siguiente}
+                etiqueta="visitantes"
+            />
         </div>
     );
 };
