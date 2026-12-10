@@ -7,7 +7,7 @@ import { normalizarPlaca } from '../utils/placa.js';
 import { normalizarTipoVehiculo, tipoOcupaCupo } from '../utils/parqueadero.js';
 import { AppError } from '../errors/AppError.js';
 
-export const MOTIVOS_PERMITIDOS = ['personal', 'trabajador', 'domicilio', 'mantenimiento'];
+export const MOTIVOS_PERMITIDOS = ['personal', 'trabajador', 'domicilio', 'mantenimiento', 'administracion'];
 
 export const obtenerEstadoParqueadero = async () => {
     return ParqueaderoService.obtenerEstadoParqueadero();
@@ -26,15 +26,16 @@ export const registrarEntrada = async (datos, usuarioId) => {
         destino_administracion,
     } = datos;
 
-    const esAdministracion = destino_administracion === true
-        || usuario_visitado_id === 'administracion';
-    const usuarioVisitadoId = esAdministracion ? null : usuario_visitado_id;
-
     const motivoNormalizado = typeof motivo === 'string' ? motivo.trim().toLowerCase() : motivo;
 
     if (motivoNormalizado && !MOTIVOS_PERMITIDOS.includes(motivoNormalizado)) {
         throw new AppError('MOTIVO_INVALIDO', 400, 'Motivo de visita inválido');
     }
+
+    const esAdministracion = destino_administracion === true
+        || usuario_visitado_id === 'administracion'
+        || motivoNormalizado === 'administracion';
+    const usuarioVisitadoId = esAdministracion ? null : usuario_visitado_id;
 
     const placaNormalizada = tiene_vehiculo ? normalizarPlaca(placa_vehiculo) : null;
 
@@ -58,7 +59,7 @@ export const registrarEntrada = async (datos, usuarioId) => {
                 throw new AppError(
                     'PROPIETARIO_REQUERIDO',
                     400,
-                    'Selecciona un propietario o el destino Administración.'
+                    'Selecciona un propietario o el tipo Administración.'
                 );
             }
 

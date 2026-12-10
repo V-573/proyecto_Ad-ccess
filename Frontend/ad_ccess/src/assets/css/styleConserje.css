@@ -218,39 +218,106 @@
   gap: 1.4rem;
 }
 
+.visitantes-form-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(260px, 1fr);
+  gap: 1.4rem;
+  align-items: start;
+}
+
+.visitantes-form-main {
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+}
+
+.visitantes-form-aside {
+  min-width: 0;
+}
+
+.visitantes-form-seccion {
+  padding: 1.2rem;
+  border: 1px solid var(--panel-border);
+  border-radius: 0.8rem;
+  background-color: rgba(255, 255, 255, 0.02);
+}
+
+.visitantes-seccion-titulo {
+  margin: 0 0 1rem 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.visitantes-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.visitantes-campo:last-child {
+  margin-bottom: 0;
+}
+
+.visitantes-label {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #d5dde5;
+}
+
 .visitantes-input {
   width: 100%;
-  padding: 1rem 1.2rem;
+  padding: 1.1rem 1.2rem;
   border: 1px solid #d5dbe3;
-  border-radius: 0.6rem;
-  background-color: #ffffff;
+  border-radius: 0.8rem;
+  font-size: 1.4rem;
   color: #101a23;
-  font-size: 1.45rem;
+  background-color: #ffffff;
+  outline: none;
+  box-sizing: border-box;
 }
 
 .visitantes-input:focus {
-  outline: 2px solid rgba(52, 152, 219, 0.5);
-  border-color: var(--accent);
+  border-color: #4f83b7;
+  outline: 2px solid rgba(52, 152, 219, 0.25);
 }
 
-.visitantes-btn-admin {
-  width: 100%;
-  padding: 1rem 1.2rem;
-  border: 1px solid var(--accent);
-  border-radius: 0.6rem;
-  background-color: rgba(52, 152, 219, 0.1);
-  color: #7cc0ee;
-  font-size: 1.35rem;
+.visitantes-cedula-row {
+  display: flex;
+  gap: 0.8rem;
+  align-items: stretch;
+}
+
+.visitantes-cedula-row .visitantes-input {
+  flex: 1;
+}
+
+.visitantes-btn-scan {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0 1.2rem;
+  border: 1px dashed #6b7c8d;
+  border-radius: 0.8rem;
+  background-color: rgba(148, 163, 184, 0.1);
+  color: #9fb0bf;
+  font-size: 1.25rem;
   font-weight: 600;
-  cursor: pointer;
-  transition: background-color 0.2s ease, border-color 0.2s ease;
+  white-space: nowrap;
+  cursor: not-allowed;
 }
 
-.visitantes-btn-admin:hover,
-.visitantes-btn-admin.activo {
-  background-color: rgba(52, 152, 219, 0.24);
-  border-color: #60a5fa;
-  color: #bfdbfe;
+.visitantes-btn-scan:disabled {
+  opacity: 0.9;
+}
+
+.visitantes-ayuda {
+  font-size: 1.15rem;
+  color: var(--text-muted);
+  line-height: 1.4;
 }
 
 .visitantes-buscador {
@@ -288,10 +355,25 @@
   border-bottom: none;
 }
 
-.visitantes-vehiculo {
-  padding: 1.2rem;
-  border: 1px solid var(--panel-border);
+.visitantes-destino-fijo {
+  padding: 1.1rem 1.2rem;
+  border: 1px solid rgba(96, 165, 250, 0.35);
   border-radius: 0.8rem;
+  background-color: rgba(59, 130, 246, 0.1);
+  color: #dbeafe;
+  font-size: 1.35rem;
+  line-height: 1.5;
+}
+
+.visitantes-destino-fijo span {
+  display: block;
+  margin-top: 0.3rem;
+  color: #9fb0bf;
+  font-size: 1.2rem;
+}
+
+.visitantes-vehiculo {
+  padding: 0.2rem 0;
 }
 
 .visitantes-checkbox {
@@ -303,12 +385,109 @@
   cursor: pointer;
 }
 
-.visitantes-placa {
+.visitantes-vehiculo-campos {
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  gap: 1rem;
   margin-top: 1rem;
+}
+
+.visitantes-placa {
   text-align: center;
   font-weight: 700;
   letter-spacing: 0.1em;
   border-color: var(--accent);
+  text-transform: uppercase;
+}
+
+.visitantes-aviso {
+  display: block;
+  margin-top: 0.9rem;
+  font-size: 1.2rem;
+  color: #9aa7b4;
+}
+
+.visitantes-aviso--error {
+  color: #f87171;
+}
+
+.visitantes-foto-card {
+  padding: 1.2rem;
+  border: 1px solid var(--panel-border);
+  border-radius: 0.8rem;
+  background-color: rgba(255, 255, 255, 0.02);
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.visitantes-foto-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.visitantes-foto-header .visitantes-seccion-titulo {
+  margin: 0;
+}
+
+.visitantes-badge-proximo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.7rem;
+  border-radius: 999px;
+  background-color: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  color: #fbbf24;
+  font-size: 1.05rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.visitantes-foto-placeholder {
+  min-height: 220px;
+  border: 1px dashed #607487;
+  border-radius: 0.8rem;
+  background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));
+  color: #8fa1b2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.8rem;
+  text-align: center;
+  padding: 1.5rem;
+  margin-bottom: 1rem;
+}
+
+.visitantes-foto-placeholder span {
+  font-size: 1.35rem;
+  font-weight: 600;
+}
+
+.visitantes-foto-texto {
+  margin: 0 0 1.2rem 0;
+  font-size: 1.25rem;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+
+.visitantes-btn-foto {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+  padding: 1rem 1.2rem;
+  border: 1px solid #5f7285;
+  border-radius: 0.8rem;
+  background-color: rgba(148, 163, 184, 0.08);
+  color: #9fb0bf;
+  font-size: 1.35rem;
+  font-weight: 600;
+  cursor: not-allowed;
 }
 
 .visitantes-btn-primary {
@@ -403,6 +582,12 @@
   background-color: rgba(148, 163, 184, 0.15);
   border-color: rgba(148, 163, 184, 0.35);
   color: #cbd5e1;
+}
+
+.visitantes-tipo--administracion {
+  background-color: rgba(168, 85, 247, 0.15);
+  border-color: rgba(168, 85, 247, 0.35);
+  color: #d8b4fe;
 }
 
 .visitantes-tipo--propietario {
@@ -684,4 +869,30 @@
   gap: 0.6rem;
   font-size: 1.4rem;
   color: var(--text-muted);
+}
+
+@media (max-width: 1100px) {
+  .visitantes-form-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .visitantes-cedula-row {
+    flex-direction: column;
+  }
+
+  .visitantes-btn-scan {
+    justify-content: center;
+    padding: 1rem 1.2rem;
+  }
+
+  .visitantes-vehiculo-campos {
+    grid-template-columns: 1fr;
+  }
+
+  .visitantes-foto-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
 }

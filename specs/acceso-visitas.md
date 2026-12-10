@@ -16,9 +16,10 @@
 - `entrada` guarda `conserje_id` = usuario autenticado.
 - Destino: un propietario activo o **Administración** de la unidad residencial.
 - Administración se envía con `destino_administracion = true` y se guarda con `usuario_visitado_id = NULL`.
+- También se acepta `motivo = 'administracion'` para dirigir la visita a la unidad residencial.
 - Sin destino, destino inexistente o propietario inactivo → `400`.
-- Motivos permitidos: `personal`, `trabajador`, `domicilio`, `mantenimiento`.
-- El formulario de entrada ofrece los cuatro motivos.
+- Motivos permitidos: `personal`, `trabajador`, `domicilio`, `mantenimiento`, `administracion`.
+- El formulario de entrada ofrece los cinco motivos.
 - Un motivo fuera de la lista → `400 Motivo de visita inválido`.
 - Si `tiene_vehiculo = true`, debe indicar `tipo_vehiculo` (`carro` o `moto`); la opción siempre está disponible.
 - Carro: ocupa cupo y exige `cupos_no_residentes > 0`; sin cupo → `409`.
@@ -41,11 +42,12 @@
 - Al salir un vehículo desde cualquiera de los dos módulos se libera el cupo y desaparece de ambas listas.
 - `activos` devuelve `id`, `nombre_visitante`, `identificacion`, `fecha_entrada`, `placa_vehiculo`.
 - `historial` y `lista-gestion` incluyen `motivo`.
-- En la UI el tipo se muestra como: `personal` → Visita personal, `trabajador` → Trabajador, `domicilio` → Domicilio, `mantenimiento` → Mantenimiento.
+- En la UI el tipo se muestra como: `personal` → Visita personal, `trabajador` → Trabajador, `domicilio` → Domicilio, `mantenimiento` → Mantenimiento, `administracion` → Administración.
+- El formulario de nuevo registro reserva espacio para foto del visitante y lectura de cédula por QR (próximamente, sin captura ni escaneo).
 
 ## Criterios de aceptación
 - Entrada/salida y cupos se comportan igual tras el refactor.
-- Se puede registrar una entrada con motivo personal, trabajador, domicilio o mantenimiento.
+- Se puede registrar una entrada con motivo personal, trabajador, domicilio, mantenimiento o administración.
 - La tabla de visitantes activos y el historial muestran el tipo de visita.
 - Los visitantes con vehículo indican carro o moto; solo consumen cupo si corresponde.
 - No se puede registrar salida dos veces.

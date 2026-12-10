@@ -3,6 +3,7 @@ const ETIQUETAS_MOTIVO = {
     trabajador: 'Trabajador',
     domicilio: 'Domicilio',
     mantenimiento: 'Mantenimiento',
+    administracion: 'Administración',
 };
 
 export const etiquetaMotivo = (motivo) => ETIQUETAS_MOTIVO[motivo] || '—';
