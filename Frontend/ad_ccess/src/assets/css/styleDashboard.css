@@ -84,6 +84,12 @@
   white-space: nowrap;
 }
 
+/* Encabezado azul para la vista de visitantes del admin (igual que el historial) */
+.tabla-usuarios.tabla-usuarios--visitantes th {
+  background-color: #3b82f6;
+  color: #ffffff;
+}
+
 .tabla-usuarios td {
   padding: 1.2rem 1.5rem;
   vertical-align: middle;
