@@ -2,14 +2,16 @@
 
 > Solo decisiones activas. Eliminar o reemplazar las obsoletas.
 
-## 2026-12-10 — Parqueadero separado por carros y motos
+## 2026-12-10 — Parqueadero global con registro de moto sin cupo
+- Decisión: la disponibilidad es una cifra global: `total - reservados - externos_dentro - visitantes_dentro`.
 - Decisión: `unidades_residenciales` configura `parqueaderos_carros` y `parqueaderos_motos`; `parqueaderos_totales` es la suma.
-- Decisión: motos es opcional (vacío = 0); si un tipo tiene 0 cupos queda deshabilitado.
-- Decisión: los movimientos y visitantes guardan `tipo_vehiculo`; externos y visitantes con vehículo deben indicarlo.
-- Decisión: los cupos reservados y no residentes se calculan por tipo.
+- Decisión: motos es opcional (vacío = 0). El desglose por tipo es informativo, no limita por separado.
+- Decisión: carro siempre ocupa cupo; moto ocupa cupo solo si hay parqueadero de motos. Si no, se registra el ingreso sin ocupar cupo.
+- Decisión: se guarda `ocupa_cupo` en movimientos y registros de acceso para que el cálculo no cambie si luego se edita la capacidad.
+- Decisión: la regla de moto aplica a propietarios, externos y visitantes; el tipo Carro/Moto siempre es seleccionable.
 - Decisión: los vehículos de usuarios eliminados no aparecen ni reservan cupo; sus movimientos activos se conservan para registrar salida.
-- Decisión: el admin puede editar la capacidad desde la vista de Parqueadero; no puede dejarla por debajo de la ocupación actual.
-- Motivo: la unidad necesita controlar motos y carros por separado y no todos los conjuntos tienen parqueadero de motos.
+- Decisión: el admin puede editar la capacidad desde Parqueadero; no puede dejarla por debajo de la ocupación actual.
+- Motivo: hay unidades donde el visitante en moto parquea en el asignado del propietario y solo debe quedar el registro.
 
 ## 2026-12-10 — Parqueadero con cupos reservados y rotación
 - Decisión: los cupos de propietarios habilitados se reservan; externos y visitantes usan `cupos_no_residentes`.
