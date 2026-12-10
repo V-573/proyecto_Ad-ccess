@@ -55,6 +55,10 @@ export const iniciarSesion = async (email, password) => {
         throw new AppError('CORREO_NO_EXISTE', 400, 'El correo no existe');
     }
 
+    if (!usuario.activo) {
+        throw new AppError('USUARIO_DESACTIVADO', 403, 'Usuario desactivado');
+    }
+
     const esValido = await compararPassword(password, usuario.password);
     if (!esValido) {
         throw new AppError('PASSWORD_INCORRECTO', 400, 'Contraseña incorrecta');

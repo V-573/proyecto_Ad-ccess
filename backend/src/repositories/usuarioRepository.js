@@ -10,14 +10,14 @@ export const findByEmail = async (email, client = pool) => {
 
 export const findAll = async (client = pool) => {
     const { rows } = await client.query(
-        'SELECT id, nombre_completo, email, rol, foto, fecha_creacion FROM usuarios ORDER BY id ASC'
+        'SELECT id, nombre_completo, email, rol, foto, fecha_creacion FROM usuarios WHERE activo = true ORDER BY id ASC'
     );
     return rows;
 };
 
 export const findById = async (id, client = pool) => {
     const { rows } = await client.query(
-        'SELECT id, nombre_completo, identificacion, email, telefono, rol, foto, casa_apto, fecha_creacion FROM usuarios WHERE id = $1',
+        'SELECT id, nombre_completo, identificacion, email, telefono, rol, foto, casa_apto, fecha_creacion, activo FROM usuarios WHERE id = $1',
         [id]
     );
     return rows[0];
@@ -25,8 +25,8 @@ export const findById = async (id, client = pool) => {
 
 export const existsByCasa = async (casa, excludeId = null, client = pool) => {
     const query = excludeId
-        ? 'SELECT id FROM usuarios WHERE casa_apto = $1 AND id <> $2'
-        : 'SELECT id FROM usuarios WHERE casa_apto = $1';
+        ? 'SELECT id FROM usuarios WHERE casa_apto = $1 AND id <> $2 AND activo = true'
+        : 'SELECT id FROM usuarios WHERE casa_apto = $1 AND activo = true';
     const values = excludeId ? [casa, excludeId] : [casa];
 
     const { rows } = await client.query(query, values);
@@ -83,12 +83,20 @@ export const updateConfiguracion = async (id, datos, client = pool) => {
     );
 };
 
-export const remove = async (id, client = pool) => {
+export const deactivate = async (id, client = pool) => {
     const { rows, rowCount } = await client.query(
-        'DELETE FROM usuarios WHERE id = $1 RETURNING *',
+        'UPDATE usuarios SET activo = false, fecha_baja = CURRENT_TIMESTAMP WHERE id = $1 AND activo = true RETURNING id, rol',
         [id]
     );
     return rowCount > 0 ? rows[0] : null;
+};
+
+export const countActiveAdmins = async (excludeId, client = pool) => {
+    const { rows } = await client.query(
+        "SELECT COUNT(*)::int AS count FROM usuarios WHERE rol = 'admin' AND activo = true AND id <> $1",
+        [excludeId]
+    );
+    return rows[0].count;
 };
 
 export const searchPropietarios = async (termino, client = pool) => {
@@ -97,6 +105,7 @@ export const searchPropietarios = async (termino, client = pool) => {
         FROM usuarios
         WHERE (casa_apto ILIKE $1 OR nombre_completo ILIKE $1)
         AND rol = 'propietario'
+        AND activo = true
         LIMIT 10`,
         [`%${termino}%`]
     );

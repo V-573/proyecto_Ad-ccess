@@ -3,7 +3,7 @@ import {
     registrarAdmin,
     obtenerUsuarios,
     obtenerDetalleUsuario,
-    eliminarUsuario,
+    desactivarUsuario,
     actualizarUsuario
 } from '../controllers/usuarioController.js';
 import { verificarToken, permitirRoles, permitirAdminOPropio } from '../middlewares/authMiddleware.js';
@@ -25,6 +25,6 @@ router.get('/usuario/:id', verificarToken, permitirAdminOPropio, obtenerDetalleU
 
 router.put('/usuario/:id', verificarToken, permitirRoles('admin'), uploadCampos, actualizarUsuario);
 
-router.delete('/usuario/:id', verificarToken, permitirRoles('admin'), eliminarUsuario);
+router.delete('/usuario/:id', verificarToken, permitirRoles('admin'), desactivarUsuario);
 
 export default router;

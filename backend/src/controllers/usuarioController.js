@@ -35,16 +35,16 @@ export const obtenerDetalleUsuario = async (req, res) => {
     }
 };
 
-// --- ELIMINAR USUARIO ---
-export const eliminarUsuario = async (req, res, next) => {
+// --- DESACTIVAR USUARIO (BAJA LÓGICA) ---
+export const desactivarUsuario = async (req, res, next) => {
     try {
-        await UsuarioService.eliminar(req.params.id);
-        res.json({ mensaje: "Usuario eliminado correctamente" });
+        await UsuarioService.desactivar(req.params.id);
+        res.json({ mensaje: "Usuario desactivado correctamente" });
     } catch (error) {
         if (error instanceof AppError) {
             return next(error);
         }
-        res.status(500).json({ error: "Error al eliminar" });
+        res.status(500).json({ error: "Error al desactivar" });
     }
 };
 

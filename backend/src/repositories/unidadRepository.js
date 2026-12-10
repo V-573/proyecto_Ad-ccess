@@ -2,7 +2,7 @@ import pool from '../config/db.js';
 
 export const findFirst = async (client = pool) => {
     const { rows } = await client.query(
-        'SELECT id FROM unidades_residenciales LIMIT 1'
+        'SELECT id, admin_id FROM unidades_residenciales LIMIT 1'
     );
     return rows[0];
 };

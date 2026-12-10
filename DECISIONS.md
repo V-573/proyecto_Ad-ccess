@@ -45,6 +45,12 @@
 - Decisión: `authRoutes` (login/configuración) y `usuarioRoutes` (CRUD) comparten el prefijo `/api/auth`.
 - Motivo: separar responsabilidades sin cambiar las rutas que consume el frontend.
 
+## 2026-12-09 — Baja lógica de usuarios
+- Decisión: “eliminar” un usuario lo desactiva (`activo = false`, `fecha_baja`), sin borrar la fila.
+- Motivo: las visitas y la minuta lo referencian; un borrado real pierde historial o falla por FK.
+- Consecuencia: el historial se conserva, la casa puede reutilizarse y no se puede desactivar al admin inicial ni al último admin activo.
+- Migración: `db_distribucion/migraciones/2026-12-09_baja_logica_usuarios.sql`.
+
 ## 2026-12-09 — Local primero, nube después
 - Decisión: configuración por variables de entorno y SQL aislado en repositories.
 - Motivo: permitir migrar a Postgres gestionado sin reescribir lógica.

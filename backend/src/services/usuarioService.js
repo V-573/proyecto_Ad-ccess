@@ -40,14 +40,36 @@ export const listarTodos = async () => {
     return UsuarioRepository.findAll();
 };
 
-export const eliminar = async (id) => {
-    const eliminado = await UsuarioRepository.remove(id);
+export const desactivar = async (id) => {
+    const usuario = await UsuarioRepository.findById(id);
 
-    if (!eliminado) {
+    if (!usuario || !usuario.activo) {
         throw new AppError('USUARIO_NO_ENCONTRADO', 404, 'Usuario no encontrado');
     }
 
-    return eliminado;
+    if (usuario.rol === 'admin') {
+        const unidad = await UnidadRepository.findFirst();
+
+        if (unidad && String(unidad.admin_id) === String(usuario.id)) {
+            throw new AppError(
+                'ADMIN_INICIAL',
+                409,
+                'No se puede desactivar al administrador inicial.'
+            );
+        }
+
+        const otrosAdmins = await UsuarioRepository.countActiveAdmins(usuario.id);
+
+        if (otrosAdmins === 0) {
+            throw new AppError(
+                'ULTIMO_ADMIN',
+                409,
+                'Debe quedar al menos un administrador activo.'
+            );
+        }
+    }
+
+    return UsuarioRepository.deactivate(id);
 };
 
 export const obtenerPorIdCompleto = async (id) => {

@@ -37,8 +37,10 @@ const Usuarios = () => {
 
 
 
-    const eliminarUser = async (id, nombre) => {
-    const confirmar = window.confirm(`¿Estás seguro de eliminar a ${nombre}?`);
+    const desactivarUser = async (id, nombre) => {
+    const confirmar = window.confirm(
+        `¿Desactivar a ${nombre}? El historial de visitas y minuta se conservará.`
+    );
     if (!confirmar) return;
 
     try {
@@ -46,13 +48,13 @@ const Usuarios = () => {
         await clienteAxios.delete(`/auth/usuario/${id}`, {
             headers: { Authorization: `Bearer ${token}` }
         });
-        
-        // Actualizar el estado para que desaparezca de la tabla inmediatamente
+
+        // El backend oculta los inactivos: lo quitamos de la tabla.
         setUsuarios(usuarios.filter(u => u.id !== id));
-        alert("Usuario eliminado");
+        alert("Usuario desactivado");
     } catch (error) {
         console.error(error);
-        alert("No se pudo eliminar el usuario");
+        alert(error.response?.data?.error || "No se pudo desactivar el usuario");
     }
 };
     return (
@@ -130,12 +132,11 @@ const Usuarios = () => {
                                                 
                                                     <button
                                                         className="delete-link"
-                                                        title="Eliminar"
-                                      
-                                                        onClick={() => eliminarUser(usuario.id, usuario.nombre_completo)}
+                                                        title="Desactivar"
+                                                        onClick={() => desactivarUser(usuario.id, usuario.nombre_completo)}
                                                         style={{ border: 'none', background: 'none', cursor: 'pointer' }}
                                                     >
-                                                        <i className="ph ph-trash"></i>
+                                                        <i className="ph ph-user-minus"></i>
                                                     </button>
                                                   
                                                 </div>

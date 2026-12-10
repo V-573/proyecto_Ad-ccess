@@ -15,16 +15,25 @@ Login, configuración inicial y CRUD de usuarios con roles.
 | POST | `/registro-admin` | admin | Crea usuario (multipart) |
 | GET | `/usuario/:id` | admin o el propio usuario | Detalle + familia/vehículos si es propietario |
 | PUT | `/usuario/:id` | admin | Actualiza usuario (multipart) |
-| DELETE | `/usuario/:id` | admin | Elimina usuario |
+| DELETE | `/usuario/:id` | admin | Desactiva usuario (baja lógica) |
 
 ## Reglas de negocio
 - Login responde `{ token, usuario: { id, nombre, rol }, requiereConfiguracion }`.
 - El password se guarda hasheado con bcrypt.
-- `casa_apto` solo aplica a propietario y no puede repetirse (se valida al crear y al actualizar).
+- `casa_apto` solo aplica a propietario y no puede repetirse entre usuarios activos (se valida al crear y al actualizar).
 - Solo el propietario tiene familiares y vehículos.
 - La relación de cada familiar debe pertenecer a la lista permitida.
 - `configuracion-inicial` solo tiene sentido si aún no existe una unidad residencial.
 - El detalle de usuario incluye `familiares` y `vehiculos` (vacíos si no es propietario).
+
+## Baja lógica
+- `DELETE /usuario/:id` no borra la fila: marca `activo = false` y `fecha_baja`.
+- El historial de visitas, minuta y unidad se conserva.
+- Los usuarios inactivos no aparecen en `GET /usuarios`, ni en la búsqueda de propietarios.
+- La casa de un usuario inactivo puede reutilizarse en uno nuevo.
+- Un usuario inactivo no puede iniciar sesión.
+- No se puede desactivar al administrador inicial (el que creó la unidad).
+- Siempre debe quedar al menos un administrador activo.
 
 ## Permisos
 - `GET /usuario/:id`: admin puede ver cualquier usuario; un usuario autenticado solo puede verse a sí mismo.
@@ -39,7 +48,10 @@ Login, configuración inicial y CRUD de usuarios con roles.
 | Password incorrecto | 400 | `Contraseña incorrecta` |
 | Casa/apartamento duplicado | 400 | `La casa o apartamento ya está registrada` |
 | Relación familiar inválida | 400 | `Selecciona una relación válida para cada familiar` |
-| Usuario inexistente (detalle o eliminación) | 404 | `Usuario no encontrado` |
+| Usuario inexistente o ya inactivo | 404 | `Usuario no encontrado` |
+| Login de usuario inactivo | 403 | `Usuario desactivado` |
+| Intentar desactivar al administrador inicial | 409 | `No se puede desactivar al administrador inicial.` |
+| Intentar desactivar al último admin activo | 409 | `Debe quedar al menos un administrador activo.` |
 | Falla inesperada | 500 | Mensaje genérico de la operación |
 
 ## Relaciones familiares permitidas
@@ -47,8 +59,10 @@ Login, configuración inicial y CRUD de usuarios con roles.
 `Abuelo(a)`, `Nieto(a)`, `Tío(a)`, `Cuñado(a)`, `Amigo(a)`, `Otro`.
 
 ## Criterios de aceptación
-- El contrato de respuesta se conserva salvo los permisos y el `404` de eliminación.
+- El contrato de respuesta se conserva salvo los permisos, la baja lógica y el `404` de desactivación.
 - El admin puede crear y editar usuarios con familia y vehículos.
 - Un no propietario no persiste familia ni vehículos.
-- Un usuario no admin no puede listar, editar ni eliminar usuarios.
+- Un usuario no admin no puede listar, editar ni desactivar usuarios.
 - Un usuario autenticado solo puede consultar su propio detalle.
+- Al desactivar un usuario con visitas o minuta, el historial sigue visible.
+- El administrador inicial y el último admin activo no pueden desactivarse.
