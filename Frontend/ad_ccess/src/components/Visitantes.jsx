@@ -66,9 +66,17 @@ const Visitantes = () => {
                                         )}
                                     </td>
                                     <td>
-                                        {conVehiculo
-                                            ? <span className="visitantes-placa-tag">{v.placa_vehiculo || 'Vehículo'}</span>
-                                            : 'Peatón'}
+                                        {conVehiculo ? (
+                                            <>
+                                                <span className="visitantes-placa-tag">{v.placa_vehiculo || 'Vehículo'}</span>
+                                                {v.tipo_vehiculo && (
+                                                    <span className="visitantes-sub">
+                                                        {v.tipo_vehiculo === 'moto' ? 'Moto' : 'Carro'}
+                                                        {v.ocupa_cupo === false ? ' · sin cupo' : ''}
+                                                    </span>
+                                                )}
+                                            </>
+                                        ) : 'Peatón'}
                                     </td>
                                     <td>{v.fecha_entrada ? new Date(v.fecha_entrada).toLocaleString() : 'Sin fecha'}</td>
                                 </tr>

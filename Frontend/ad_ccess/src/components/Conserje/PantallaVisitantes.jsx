@@ -14,8 +14,8 @@ const PantallaVisitantes = () => {
         disponibles: 0,
         cupos_no_residentes: 0,
         tipos: {
-            carro: { total: 0, cupos_no_residentes: 0 },
-            moto: { total: 0, cupos_no_residentes: 0 },
+            carro: { total: 0, dentro: 0, ocupados: 0, sin_cupo: 0 },
+            moto: { total: 0, dentro: 0, ocupados: 0, sin_cupo: 0 },
         },
     });
 
@@ -87,6 +87,10 @@ const PantallaVisitantes = () => {
         e.preventDefault();
         if (!nuevoVisitante.usuario_visitado_id) return alert("Selecciona un propietario");
 
+        if (nuevoVisitante.tiene_vehiculo && tipoOcupaCupo && sinCupo) {
+            return alert("No hay cupos de parqueadero disponibles para el vehículo.");
+        }
+
         // Mapeamos los nombres del estado a los nombres que espera la DB
         const datosAEnviar = {
             nombre_visitante: nuevoVisitante.nombre,
@@ -154,12 +158,12 @@ const PantallaVisitantes = () => {
         : 0;
 
     const cuposNoResidentes = parqueadero.cupos_no_residentes ?? parqueadero.disponibles;
-    const cuposCarros = parqueadero.tipos?.carro?.cupos_no_residentes ?? cuposNoResidentes;
-    const cuposMotos = parqueadero.tipos?.moto?.cupos_no_residentes ?? 0;
     const hayMotos = (parqueadero.tipos?.moto?.total ?? 0) > 0;
-    const cuposTotales = cuposCarros + (hayMotos ? cuposMotos : 0);
-    const cuposDelTipo = nuevoVisitante.tipo_vehiculo === 'moto' ? cuposMotos : cuposCarros;
-    const sinCupoVehiculo = cuposTotales <= 0;
+    // Carro siempre ocupa cupo; moto solo si hay parqueadero de motos configurado.
+    const tipoOcupaCupo = nuevoVisitante.tipo_vehiculo === 'carro' || hayMotos;
+    const sinCupo = cuposNoResidentes <= 0;
+    // Sin parqueadero de motos, la moto se registra sin ocupar cupo.
+    const sinCupoVehiculo = sinCupo && hayMotos;
 
     return (
         <div className="pantalla-visitantes-container">
@@ -171,18 +175,10 @@ const PantallaVisitantes = () => {
                     <h2 className="parqueadero-valor">
                         <i
                             className="ph-bold ph-car"
-                            style={{ color: cuposTotales > 0 ? '#10b981' : '#ef4444' }}
+                            style={{ color: cuposNoResidentes > 0 ? '#10b981' : '#ef4444' }}
                         ></i>
-                        {hayMotos ? (
-                            <>
-                                {cuposCarros} carros · {cuposMotos} motos
-                            </>
-                        ) : (
-                            <>
-                                {cuposCarros} Cupos Disponibles
-                            </>
-                        )}
-                        <span className="parqueadero-total">no residentes · total {parqueadero.total}</span>
+                        {cuposNoResidentes} Cupos Disponibles
+                        <span className="parqueadero-total">de {parqueadero.total} (no residentes)</span>
                     </h2>
                 </div>
                 <div className="parqueadero-ocupacion">
@@ -272,7 +268,7 @@ const PantallaVisitantes = () => {
                                         onChange={e => setNuevoVisitante({ ...nuevoVisitante, tipo_vehiculo: e.target.value })}
                                     >
                                         <option value="carro">Carro</option>
-                                        {hayMotos && <option value="moto">Moto</option>}
+                                        <option value="moto">Moto</option>
                                     </select>
                                     <input
                                         type="text"
@@ -282,9 +278,14 @@ const PantallaVisitantes = () => {
                                         onChange={e => setNuevoVisitante({ ...nuevoVisitante, placa_vehiculo: e.target.value.toUpperCase() })}
                                         required
                                     />
-                                    {cuposDelTipo <= 0 && (
+                                    {tipoOcupaCupo && sinCupo && (
                                         <span style={{ color: '#f87171', fontSize: '1.2rem' }}>
-                                            No hay cupo para {nuevoVisitante.tipo_vehiculo === 'moto' ? 'motos' : 'carros'}.
+                                            No hay cupos de parqueadero disponibles.
+                                        </span>
+                                    )}
+                                    {!tipoOcupaCupo && (
+                                        <span style={{ color: '#9aa7b4', fontSize: '1.2rem' }}>
+                                            Se registra el ingreso con moto sin ocupar cupo de parqueadero.
                                         </span>
                                     )}
                                 </>
@@ -335,6 +336,7 @@ const PantallaVisitantes = () => {
                                                         {v.tipo_vehiculo && (
                                                             <div className="visitantes-sub">
                                                                 {v.tipo_vehiculo === 'moto' ? 'Moto' : 'Carro'}
+                                                                {v.ocupa_cupo === false ? ' · sin cupo' : ''}
                                                             </div>
                                                         )}
                                                     </>

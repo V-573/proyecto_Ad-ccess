@@ -33,10 +33,9 @@ const ETIQUETAS_TIPO = {
 
 const ESTADO_TIPO_INICIAL = {
     total: 0,
+    dentro: 0,
     ocupados: 0,
-    disponibles: 0,
-    reservados: 0,
-    cupos_no_residentes: 0,
+    sin_cupo: 0,
 };
 
 const ESTADO_INICIAL = {
@@ -152,6 +151,9 @@ const Parqueadero = () => {
 
     const esExterno = placaNormalizada.length >= 3 && !vehiculoDetectado;
 
+    // Carro siempre ocupa cupo; moto solo si la unidad tiene parqueadero de motos.
+    const tipoSeleccionadoOcupaCupo = tipoVehiculo === 'carro' || estado.tipos.moto.total > 0;
+
     const vehiculosFiltrados = useMemo(() => {
         const termino = busquedaVehiculos.trim().toLowerCase();
         if (!termino) return vehiculos;
@@ -214,13 +216,8 @@ const Parqueadero = () => {
             return;
         }
 
-        const cupoTipo = estado.tipos?.[tipoVehiculo]?.cupos_no_residentes ?? 0;
-
-        if (!vehiculoDetectado && cupoTipo <= 0) {
-            mostrarAviso(
-                'error',
-                `No hay cupos disponibles para ${ETIQUETAS_TIPO[tipoVehiculo]?.toLowerCase() === 'moto' ? 'motos' : 'carros'} no residentes.`
-            );
+        if (!vehiculoDetectado && tipoSeleccionadoOcupaCupo && estado.cupos_no_residentes <= 0) {
+            mostrarAviso('error', 'No hay cupos disponibles para vehículos no residentes.');
             return;
         }
 
@@ -383,14 +380,18 @@ const Parqueadero = () => {
                     <span>Cupos no residentes</span>
                     <strong>{estado.cupos_no_residentes}</strong>
                 </div>
-                <div className="parqueadero-widget parqueadero-widget--externo">
-                    <span>Carros no residentes</span>
-                    <strong>{estado.tipos.carro.cupos_no_residentes}</strong>
+                <div className="parqueadero-widget">
+                    <span>Carros dentro</span>
+                    <strong>{estado.tipos.carro.dentro}</strong>
                 </div>
-                {estado.tipos.moto.total > 0 && (
-                    <div className="parqueadero-widget parqueadero-widget--externo">
-                        <span>Motos no residentes</span>
-                        <strong>{estado.tipos.moto.cupos_no_residentes}</strong>
+                <div className="parqueadero-widget">
+                    <span>Motos dentro</span>
+                    <strong>{estado.tipos.moto.dentro}</strong>
+                </div>
+                {estado.tipos.moto.sin_cupo > 0 && (
+                    <div className="parqueadero-widget">
+                        <span>Motos sin cupo</span>
+                        <strong>{estado.tipos.moto.sin_cupo}</strong>
                     </div>
                 )}
             </div>
@@ -474,10 +475,13 @@ const Parqueadero = () => {
                                     onChange={(e) => setTipoVehiculo(e.target.value)}
                                 >
                                     <option value="carro">Carro</option>
-                                    {estado.tipos.moto.total > 0 && (
-                                        <option value="moto">Moto</option>
-                                    )}
+                                    <option value="moto">Moto</option>
                                 </select>
+                                {tipoVehiculo === 'moto' && !tipoSeleccionadoOcupaCupo && (
+                                    <p className="parqueadero-nota">
+                                        La unidad no tiene parqueadero de motos: se registrará el ingreso con moto sin ocupar cupo de parqueadero.
+                                    </p>
+                                )}
                                 <label htmlFor="parqueadero-propietario">Apartamento o propietario</label>
                                 <input
                                     id="parqueadero-propietario"
@@ -530,7 +534,7 @@ const Parqueadero = () => {
                         <button
                             type="submit"
                             className="parqueadero-btn-primario"
-                            disabled={guardando || (esExterno && (estado.tipos?.[tipoVehiculo]?.cupos_no_residentes ?? 0) <= 0)}
+                            disabled={guardando || (esExterno && tipoSeleccionadoOcupaCupo && estado.cupos_no_residentes <= 0)}
                         >
                             Registrar entrada
                         </button>
@@ -556,7 +560,12 @@ const Parqueadero = () => {
                                     pagMovimientos.datosPagina.map((m) => (
                                         <tr key={`${m.origen}-${m.id}`}>
                                             <td><strong>{m.placa}</strong></td>
-                                            <td>{ETIQUETAS_TIPO[m.tipo_vehiculo] || m.tipo_vehiculo || '—'}</td>
+                                            <td>
+                                                {ETIQUETAS_TIPO[m.tipo_vehiculo] || m.tipo_vehiculo || '—'}
+                                                {m.ocupa_cupo === false && (
+                                                    <span className="parqueadero-casa">Sin ocupar cupo</span>
+                                                )}
+                                            </td>
                                             <td>
                                                 <span className={`parqueadero-origen parqueadero-origen--${m.origen}`}>
                                                     {ETIQUETAS_ORIGEN[m.origen] || m.origen}
@@ -749,7 +758,12 @@ const Parqueadero = () => {
                                         pagHistorial.datosPagina.map((m) => (
                                             <tr key={`${m.origen}-${m.id}`}>
                                                 <td><strong>{m.placa}</strong></td>
-                                                <td>{ETIQUETAS_TIPO[m.tipo_vehiculo] || m.tipo_vehiculo || '—'}</td>
+                                                <td>
+                                                    {ETIQUETAS_TIPO[m.tipo_vehiculo] || m.tipo_vehiculo || '—'}
+                                                    {m.ocupa_cupo === false && (
+                                                        <span className="parqueadero-casa">Sin ocupar cupo</span>
+                                                    )}
+                                                </td>
                                                 <td>
                                                     <span className={`parqueadero-origen parqueadero-origen--${m.origen}`}>
                                                         {ETIQUETAS_ORIGEN[m.origen] || m.origen}
