@@ -26,7 +26,8 @@
 ## 2026-12-10 — Parqueadero con cupos reservados y rotación
 - Decisión: los cupos de propietarios habilitados se reservan; externos y visitantes usan `cupos_no_residentes`.
 - Decisión: rotación por días ISO en `vehiculo_dias_parqueadero` más interruptor `vehiculos.parqueadero_activo`, administrado solo por el admin.
-- Decisión: el vehículo de un visitante se controla con `registros_acceso.fecha_salida_vehiculo`, independiente de la salida de la visita.
+- Decisión: la salida del vehículo de un visitante desde Parqueadero cierra el vehículo y la visita
+  (`fecha_salida_vehiculo` y `fecha_salida`), para reflejarla en todos los módulos.
 - Motivo: evitar que un visitante ocupe el cupo de un residente y permitir rotación por falta de parqueaderos.
 - Consecuencia: desactivar un vehículo libera su cupo; el conserje solo registra movimientos permitidos.
 

@@ -65,7 +65,8 @@ Registrar entradas y salidas de vehículos por placa, controlar cupos con una ca
 
 ### Salida
 - Cierra el movimiento activo por placa.
-- Si la placa es de un visitante, cierra solo `fecha_salida_vehiculo`; la visita continúa activa.
+- Si la placa es de un visitante, cierra `fecha_salida_vehiculo` y también `fecha_salida` de la visita,
+  para que desaparezca de Visitantes y del historial activo.
 - Si no hay vehículo activo → `404`.
 
 ### Rotación
@@ -117,7 +118,7 @@ Registrar entradas y salidas de vehículos por placa, controlar cupos con una ca
 - Los vehículos de usuarios eliminados no aparecen ni reservan cupo.
 - Desactivar un vehículo libera su cupo reservado.
 - El conserje no puede cambiar la rotación ni la capacidad.
-- La salida del vehículo de un visitante no cierra la visita.
+- La salida desde Parqueadero de un vehículo de visitante también cierra la visita.
 - El historial conserva movimientos de propietarios, externos y visitantes.
 - El perfil del propietario muestra sus vehículos y el estado de parqueadero.
 - La pantalla de Visitantes muestra los cupos no residentes reales con el total global.

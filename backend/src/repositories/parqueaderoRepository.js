@@ -192,11 +192,14 @@ export const cerrarMovimiento = async (id, client = pool) => {
 };
 
 export const cerrarVehiculoVisitante = async (id, client = pool) => {
+    // La salida del vehículo desde Parqueadero también cierra la visita.
     const { rows } = await client.query(`
         UPDATE registros_acceso
-        SET fecha_salida_vehiculo = CURRENT_TIMESTAMP
-        WHERE id = $1 AND fecha_salida_vehiculo IS NULL
-        RETURNING id, placa_vehiculo, tipo_vehiculo, fecha_entrada, fecha_salida_vehiculo
+        SET fecha_salida_vehiculo = COALESCE(fecha_salida_vehiculo, CURRENT_TIMESTAMP),
+            fecha_salida = COALESCE(fecha_salida, CURRENT_TIMESTAMP)
+        WHERE id = $1
+          AND (fecha_salida_vehiculo IS NULL OR fecha_salida IS NULL)
+        RETURNING id, placa_vehiculo, tipo_vehiculo, fecha_entrada, fecha_salida, fecha_salida_vehiculo
     `, [id]);
     return rows[0];
 };

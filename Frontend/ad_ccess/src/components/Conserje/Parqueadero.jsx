@@ -289,7 +289,7 @@ const Parqueadero = () => {
 
             setEstado(data.estado);
             const mensaje = data.origen === 'visitante'
-                ? 'Vehículo de visitante retirado. La visita continúa activa.'
+                ? 'Vehículo de visitante retirado. La visita también quedó cerrada.'
                 : `Salida de ${placaSalida} registrada.`;
             mostrarAviso('exito', mensaje);
             await cargarDatos();

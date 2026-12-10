@@ -27,7 +27,8 @@
 - Placa se guarda normalizada (mayúsculas, sin espacios).
 - `salida` setea `fecha_salida`; si ya salió o no existe → `404`.
 - `salida` también setea `fecha_salida_vehiculo` si el vehículo seguía dentro.
-- El vehículo de un visitante puede salir antes que la visita mediante `POST /api/parqueadero/salida`; eso solo libera el cupo del vehículo.
+- `POST /api/parqueadero/salida` para el vehículo de un visitante cierra el vehículo y también la visita:
+  setea `fecha_salida_vehiculo` y `fecha_salida` si faltaban, liberando el cupo y sacándola de las listas activas.
 - Parqueadero: `total`, `ocupados`, `disponibles`, `reservados`, `cupos_no_residentes` (nunca negativos) calculados con el total global, y `tipos.carro` / `tipos.moto` informativos.
 - Historial y listas activas ordenan por `fecha_entrada DESC`.
 - `historial` une visitas y movimientos de parqueadero (propietarios y externos) con el campo `fuente`
