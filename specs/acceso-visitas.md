@@ -14,6 +14,8 @@
 
 ## Reglas de negocio
 - `entrada` guarda `conserje_id` = usuario autenticado.
+- Motivos permitidos: `personal`, `trabajador`, `domicilio`, `mantenimiento`.
+- Un motivo fuera de la lista → `400 Motivo de visita inválido`.
 - Si `tiene_vehiculo = true`, valida cupo; sin cupo → `400`.
 - Placa se guarda en mayúsculas.
 - `salida` setea `fecha_salida`; si ya salió o no existe → `404`.
@@ -24,5 +26,6 @@
 
 ## Criterios de aceptación
 - Entrada/salida y cupos se comportan igual tras el refactor.
+- Se puede registrar una entrada con motivo personal, trabajador, domicilio o mantenimiento.
 - No se puede registrar salida dos veces.
 - El historial mantiene todos los registros.

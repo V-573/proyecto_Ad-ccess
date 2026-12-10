@@ -1,6 +1,8 @@
 import * as AccesoRepository from '../repositories/accesoRepository.js';
 import { AppError } from '../errors/AppError.js';
 
+export const MOTIVOS_PERMITIDOS = ['personal', 'trabajador', 'domicilio', 'mantenimiento'];
+
 export const obtenerEstadoParqueadero = async () => {
     const unidad = await AccesoRepository.findCapacidadParqueadero();
     const totalCapacidad = unidad ? parseInt(unidad.parqueaderos_totales) : 0;
@@ -24,6 +26,12 @@ export const registrarEntrada = async (datos, usuarioId) => {
         placa_vehiculo,
     } = datos;
 
+    const motivoNormalizado = typeof motivo === 'string' ? motivo.trim().toLowerCase() : motivo;
+
+    if (motivoNormalizado && !MOTIVOS_PERMITIDOS.includes(motivoNormalizado)) {
+        throw new AppError('MOTIVO_INVALIDO', 400, 'Motivo de visita inválido');
+    }
+
     if (tiene_vehiculo) {
         const estado = await obtenerEstadoParqueadero();
         if (estado.disponibles <= 0) {
@@ -39,7 +47,7 @@ export const registrarEntrada = async (datos, usuarioId) => {
         nombre_visitante,
         identificacion_visitante,
         usuario_visitado_id,
-        motivo,
+        motivo: motivoNormalizado,
         conserje_id: usuarioId,
         observaciones: observaciones || '',
         tiene_vehiculo: tiene_vehiculo || false,
