@@ -60,9 +60,10 @@ export const listarMovimientos = async (client = pool) => {
 export const listarPresentes = async (client = pool) => {
     const { rows } = await client.query(`
         SELECT r.id, r.nombre_visitante, r.identificacion_visitante,
-               u.casa_apto, r.fecha_entrada, r.motivo
+               u.casa_apto, COALESCE(u.nombre_completo, 'Administración') AS visitado_nombre,
+               r.fecha_entrada, r.motivo
         FROM registros_acceso r
-        JOIN usuarios u ON r.usuario_visitado_id = u.id
+        LEFT JOIN usuarios u ON r.usuario_visitado_id = u.id
         WHERE r.fecha_salida IS NULL
         ORDER BY r.fecha_entrada DESC
     `);
@@ -71,9 +72,9 @@ export const listarPresentes = async (client = pool) => {
 
 export const listarVisitantesActivos = async (client = pool) => {
     const { rows } = await client.query(`
-        SELECT r.*, u.nombre_completo as visitado_nombre, u.casa_apto
+        SELECT r.*, COALESCE(u.nombre_completo, 'Administración') as visitado_nombre, u.casa_apto
         FROM registros_acceso r
-        JOIN usuarios u ON r.usuario_visitado_id = u.id
+        LEFT JOIN usuarios u ON r.usuario_visitado_id = u.id
         WHERE r.fecha_salida IS NULL
         ORDER BY r.fecha_entrada DESC
     `);
@@ -82,19 +83,49 @@ export const listarVisitantesActivos = async (client = pool) => {
 
 export const listarHistorial = async (client = pool) => {
     const { rows } = await client.query(`
-        SELECT
-            r.id,
-            r.nombre_visitante,
-            r.identificacion_visitante,
-            r.placa_vehiculo,
-            r.motivo,
-            r.fecha_entrada,
-            r.fecha_salida,
-            u.nombre_completo as visitado_nombre,
-            u.casa_apto
-        FROM registros_acceso r
-        JOIN usuarios u ON r.usuario_visitado_id = u.id
-        ORDER BY r.fecha_entrada DESC
+        SELECT * FROM (
+            SELECT
+                r.id,
+                'registro_acceso'::text AS fuente,
+                'visitante'::character varying AS origen,
+                r.nombre_visitante,
+                r.identificacion_visitante,
+                r.placa_vehiculo,
+                r.tipo_vehiculo,
+                r.ocupa_cupo,
+                r.motivo,
+                r.fecha_entrada,
+                r.fecha_salida,
+                r.fecha_salida_vehiculo,
+                COALESCE(u.nombre_completo, 'Administración') AS visitado_nombre,
+                u.casa_apto,
+                r.observaciones
+            FROM registros_acceso r
+            LEFT JOIN usuarios u ON r.usuario_visitado_id = u.id
+
+            UNION ALL
+
+            SELECT
+                m.id,
+                'movimiento_parqueadero'::text AS fuente,
+                m.origen,
+                COALESCE(u.nombre_completo, 'Sin propietario') AS nombre_visitante,
+                NULL::character varying AS identificacion_visitante,
+                m.placa AS placa_vehiculo,
+                COALESCE(m.tipo_vehiculo, v.tipo, 'carro') AS tipo_vehiculo,
+                m.ocupa_cupo,
+                NULL::character varying AS motivo,
+                m.fecha_entrada,
+                m.fecha_salida,
+                m.fecha_salida AS fecha_salida_vehiculo,
+                u.nombre_completo AS visitado_nombre,
+                m.casa_apto,
+                m.observaciones
+            FROM movimientos_parqueadero m
+            LEFT JOIN vehiculos v ON v.id = m.vehiculo_id
+            LEFT JOIN usuarios u ON u.id = m.usuario_id
+        ) historial
+        ORDER BY fecha_entrada DESC
     `);
     return rows;
 };

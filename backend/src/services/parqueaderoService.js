@@ -1,5 +1,6 @@
 import * as ParqueaderoRepository from '../repositories/parqueaderoRepository.js';
 import * as UsuarioRepository from '../repositories/usuarioRepository.js';
+import * as MinutaRepository from '../repositories/minutaRepository.js';
 import { withTransaction } from '../utils/transaction.js';
 import { normalizarPlaca } from '../utils/placa.js';
 import {
@@ -81,20 +82,27 @@ export const calcularEstado = async (client) => {
 
     const reservados = Math.max(activos, propietariosDentro);
     const ocupados = propietariosDentro + externosDentro + visitantesDentro;
+    const disponibles = Math.max(
+        0,
+        capacidades.total - reservados - externosDentro - visitantesDentro
+    );
+    const comprometidos = Math.max(0, capacidades.total - disponibles);
 
     return {
         total: capacidades.total,
         ocupados,
-        disponibles: Math.max(0, capacidades.total - ocupados),
+        disponibles,
         reservados,
         activos_hoy: activos,
         propietarios_dentro: propietariosDentro,
         externos_dentro: externosDentro,
         visitantes_dentro: visitantesDentro,
-        cupos_no_residentes: Math.max(
-            0,
-            capacidades.total - reservados - externosDentro - visitantesDentro
-        ),
+        // Alias conservado para validaciones y compatibilidad del contrato.
+        cupos_no_residentes: disponibles,
+        comprometidos,
+        porcentaje_comprometido: capacidades.total > 0
+            ? Math.round((comprometidos / capacidades.total) * 100)
+            : 0,
         sobrecupo: activos > capacidades.total,
         tipos,
     };
@@ -198,7 +206,7 @@ export const registrarEntrada = async (datos, registradoPor) => {
                 throw new AppError(
                     'PARQUEADERO_LLENO',
                     409,
-                    'No hay cupos disponibles en el parqueadero.'
+                    'No se puede registrar el ingreso porque no hay cupo disponible para parqueadero vehicular.'
                 );
             }
 
@@ -243,7 +251,7 @@ export const registrarEntrada = async (datos, registradoPor) => {
             throw new AppError(
                 'SIN_CUPO_NO_RESIDENTES',
                 409,
-                'No hay cupos disponibles para vehículos no residentes.'
+                'No se puede registrar el ingreso porque no hay cupo disponible para parqueadero vehicular.'
             );
         }
 
@@ -258,6 +266,22 @@ export const registrarEntrada = async (datos, registradoPor) => {
             registrado_por: registradoPor,
             observaciones,
         }, client);
+
+        if (observaciones) {
+            const descripcion = [
+                `Ingreso de vehículo externo ${placa} (${tipo}).`,
+                `Propietario: ${propietario.nombre_completo}.`,
+                `Casa/Apto: ${propietario.casa_apto || 'No indicada'}.`,
+                `Observación: ${observaciones}`,
+            ].join(' ');
+
+            await MinutaRepository.create({
+                descripcion,
+                usuarioId: registradoPor,
+                categoria: 'Parqueadero',
+                importancia: 'NORMAL',
+            }, client);
+        }
 
         return { movimiento, estado: await calcularEstado(client) };
     });

@@ -1,6 +1,7 @@
 import * as AccesoRepository from '../repositories/accesoRepository.js';
 import * as ParqueaderoRepository from '../repositories/parqueaderoRepository.js';
 import * as ParqueaderoService from './parqueaderoService.js';
+import * as UsuarioRepository from '../repositories/usuarioRepository.js';
 import { withTransaction } from '../utils/transaction.js';
 import { normalizarPlaca } from '../utils/placa.js';
 import { normalizarTipoVehiculo, tipoOcupaCupo } from '../utils/parqueadero.js';
@@ -22,7 +23,12 @@ export const registrarEntrada = async (datos, usuarioId) => {
         tiene_vehiculo,
         placa_vehiculo,
         tipo_vehiculo,
+        destino_administracion,
     } = datos;
+
+    const esAdministracion = destino_administracion === true
+        || usuario_visitado_id === 'administracion';
+    const usuarioVisitadoId = esAdministracion ? null : usuario_visitado_id;
 
     const motivoNormalizado = typeof motivo === 'string' ? motivo.trim().toLowerCase() : motivo;
 
@@ -47,6 +53,26 @@ export const registrarEntrada = async (datos, usuarioId) => {
     const tipoNormalizado = tiene_vehiculo ? normalizarTipoVehiculo(tipo_vehiculo) : null;
 
     return withTransaction(async (client) => {
+        if (!esAdministracion) {
+            if (!usuarioVisitadoId) {
+                throw new AppError(
+                    'PROPIETARIO_REQUERIDO',
+                    400,
+                    'Selecciona un propietario o el destino Administración.'
+                );
+            }
+
+            const propietario = await UsuarioRepository.findById(usuarioVisitadoId, client);
+
+            if (!propietario || propietario.rol !== 'propietario' || !propietario.activo) {
+                throw new AppError(
+                    'PROPIETARIO_INACTIVO',
+                    400,
+                    'El propietario seleccionado no existe o está desactivado.'
+                );
+            }
+        }
+
         const unidad = await ParqueaderoRepository.findUnidadForUpdate(client);
         const ocupaCupo = tiene_vehiculo
             ? tipoOcupaCupo(tipoNormalizado, unidad)
@@ -103,7 +129,7 @@ export const registrarEntrada = async (datos, usuarioId) => {
         return AccesoRepository.insertarEntrada({
             nombre_visitante,
             identificacion_visitante,
-            usuario_visitado_id,
+            usuario_visitado_id: usuarioVisitadoId,
             motivo: motivoNormalizado,
             conserje_id: usuarioId,
             observaciones: observaciones || '',
