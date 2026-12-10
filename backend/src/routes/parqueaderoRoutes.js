@@ -40,6 +40,13 @@ router.post(
 );
 
 router.patch(
+    '/capacidad',
+    verificarToken,
+    permitirRoles('admin'),
+    ParqueaderoController.actualizarCapacidad
+);
+
+router.patch(
     '/vehiculos/:id',
     verificarToken,
     permitirRoles('admin'),

@@ -10,12 +10,13 @@ export const insertarEntrada = async (datos, client = pool) => {
         observaciones,
         tiene_vehiculo,
         placa_vehiculo,
+        tipo_vehiculo,
     } = datos;
 
     const { rows } = await client.query(
         `INSERT INTO registros_acceso
-        (nombre_visitante, identificacion_visitante, usuario_visitado_id, motivo, conserje_id, observaciones, tiene_vehiculo, placa_vehiculo)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *`,
+        (nombre_visitante, identificacion_visitante, usuario_visitado_id, motivo, conserje_id, observaciones, tiene_vehiculo, placa_vehiculo, tipo_vehiculo)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *`,
         [
             nombre_visitante,
             identificacion_visitante,
@@ -25,6 +26,7 @@ export const insertarEntrada = async (datos, client = pool) => {
             observaciones || '',
             tiene_vehiculo || false,
             placa_vehiculo,
+            tiene_vehiculo ? (tipo_vehiculo || 'carro') : null,
         ]
     );
     return rows[0];

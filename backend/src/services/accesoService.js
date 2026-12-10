@@ -3,9 +3,12 @@ import * as ParqueaderoRepository from '../repositories/parqueaderoRepository.js
 import * as ParqueaderoService from './parqueaderoService.js';
 import { withTransaction } from '../utils/transaction.js';
 import { normalizarPlaca } from '../utils/placa.js';
+import { normalizarTipoVehiculo } from '../utils/parqueadero.js';
 import { AppError } from '../errors/AppError.js';
 
 export const MOTIVOS_PERMITIDOS = ['personal', 'trabajador', 'domicilio', 'mantenimiento'];
+
+const nombreTipo = (tipo) => (tipo === 'moto' ? 'motos' : 'carros');
 
 export const obtenerEstadoParqueadero = async () => {
     return ParqueaderoService.obtenerEstadoParqueadero();
@@ -20,6 +23,7 @@ export const registrarEntrada = async (datos, usuarioId) => {
         observaciones,
         tiene_vehiculo,
         placa_vehiculo,
+        tipo_vehiculo,
     } = datos;
 
     const motivoNormalizado = typeof motivo === 'string' ? motivo.trim().toLowerCase() : motivo;
@@ -34,9 +38,18 @@ export const registrarEntrada = async (datos, usuarioId) => {
         throw new AppError('PLACA_REQUERIDA', 400, 'La placa del vehículo es obligatoria.');
     }
 
+    if (tiene_vehiculo && (tipo_vehiculo === undefined || tipo_vehiculo === null || tipo_vehiculo === '')) {
+        throw new AppError(
+            'TIPO_VEHICULO_REQUERIDO',
+            400,
+            'Debe indicar si el vehículo es carro o moto.'
+        );
+    }
+
+    const tipoNormalizado = tiene_vehiculo ? normalizarTipoVehiculo(tipo_vehiculo) : null;
+
     return withTransaction(async (client) => {
-        const unidad = await ParqueaderoRepository.findUnidadForUpdate(client);
-        const total = Math.max(0, Number(unidad?.parqueaderos_totales) || 0);
+        await ParqueaderoRepository.findUnidadForUpdate(client);
 
         if (tiene_vehiculo) {
             const movimiento = await ParqueaderoRepository.findMovimientoActivoByPlaca(
@@ -66,12 +79,21 @@ export const registrarEntrada = async (datos, usuarioId) => {
             }
 
             const estado = await ParqueaderoService.calcularEstado(client);
+            const estadoTipo = estado.tipos[tipoNormalizado];
 
-            if (total <= 0 || estado.cupos_no_residentes <= 0) {
+            if (!estadoTipo || estadoTipo.total <= 0) {
+                throw new AppError(
+                    'TIPO_NO_CONFIGURADO',
+                    400,
+                    `No hay parqueaderos configurados para ${nombreTipo(tipoNormalizado)}.`
+                );
+            }
+
+            if (estadoTipo.cupos_no_residentes <= 0) {
                 throw new AppError(
                     'SIN_CUPO_NO_RESIDENTES',
                     409,
-                    'No hay cupos de parqueadero disponibles para vehículos no residentes.'
+                    `No hay cupos de parqueadero disponibles para ${nombreTipo(tipoNormalizado)} no residentes.`
                 );
             }
         }
@@ -85,6 +107,7 @@ export const registrarEntrada = async (datos, usuarioId) => {
             observaciones: observaciones || '',
             tiene_vehiculo: tiene_vehiculo || false,
             placa_vehiculo: tiene_vehiculo ? placaNormalizada : null,
+            tipo_vehiculo: tipoNormalizado,
         }, client);
     });
 };

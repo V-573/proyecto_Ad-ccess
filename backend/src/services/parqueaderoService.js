@@ -2,10 +2,15 @@ import * as ParqueaderoRepository from '../repositories/parqueaderoRepository.js
 import * as UsuarioRepository from '../repositories/usuarioRepository.js';
 import { withTransaction } from '../utils/transaction.js';
 import { normalizarPlaca } from '../utils/placa.js';
-import { estadoParqueaderoVehiculo } from '../utils/parqueadero.js';
+import {
+    capacidadesPorTipo,
+    estadoParqueaderoVehiculo,
+    normalizarTipoVehiculo,
+    TIPOS_VEHICULO,
+} from '../utils/parqueadero.js';
 import { AppError } from '../errors/AppError.js';
 
-const totalUnidad = (unidad) => Math.max(0, Number(unidad?.parqueaderos_totales) || 0);
+const nombreTipo = (tipo) => (tipo === 'moto' ? 'motos' : 'carros');
 
 const normalizarDias = (dias) => {
     if (!Array.isArray(dias)) {
@@ -25,32 +30,69 @@ const normalizarDias = (dias) => {
     return normalizados.sort((a, b) => a - b);
 };
 
-export const calcularEstado = async (client) => {
-    const unidad = await ParqueaderoRepository.findUnidad(client);
-    const total = totalUnidad(unidad);
-
-    const [residentes, externos, visitantes, activosHoy] = await Promise.all([
-        ParqueaderoRepository.contarResidentesDentro(client),
-        ParqueaderoRepository.contarExternosDentro(client),
-        ParqueaderoRepository.contarVisitantesConVehiculoDentro(client),
-        ParqueaderoRepository.contarActivosHoy(client),
-    ]);
-
-    const reservados = Math.max(activosHoy, residentes);
-    const ocupados = residentes + externos + visitantes;
-    const disponibles = Math.max(0, total - ocupados);
+const construirEstadoTipo = (total, datos) => {
+    const reservados = Math.max(datos.activosHoy, datos.residentes);
+    const ocupados = datos.residentes + datos.externos + datos.visitantes;
 
     return {
         total,
         ocupados,
-        disponibles,
+        disponibles: Math.max(0, total - ocupados),
         reservados,
-        activos_hoy: activosHoy,
-        propietarios_dentro: residentes,
-        externos_dentro: externos,
-        visitantes_dentro: visitantes,
-        cupos_no_residentes: Math.max(0, total - reservados - externos - visitantes),
-        sobrecupo: activosHoy > total,
+        activos_hoy: datos.activosHoy,
+        propietarios_dentro: datos.residentes,
+        externos_dentro: datos.externos,
+        visitantes_dentro: datos.visitantes,
+        cupos_no_residentes: Math.max(
+            0,
+            total - reservados - datos.externos - datos.visitantes
+        ),
+        sobrecupo: total > 0 && datos.activosHoy > total,
+    };
+};
+
+export const calcularEstado = async (client) => {
+    const unidad = await ParqueaderoRepository.findUnidad(client);
+    const capacidades = capacidadesPorTipo(unidad);
+
+    const [residentes, externos, visitantes, activosHoy] = await Promise.all([
+        ParqueaderoRepository.contarResidentesDentroPorTipo(client),
+        ParqueaderoRepository.contarExternosDentroPorTipo(client),
+        ParqueaderoRepository.contarVisitantesConVehiculoDentroPorTipo(client),
+        ParqueaderoRepository.contarActivosHoyPorTipo(client),
+    ]);
+
+    const tipos = {};
+
+    for (const tipo of TIPOS_VEHICULO) {
+        const totalTipo = capacidades[tipo];
+
+        tipos[tipo] = construirEstadoTipo(totalTipo, {
+            residentes: residentes[tipo] || 0,
+            externos: externos[tipo] || 0,
+            visitantes: visitantes[tipo] || 0,
+            // Un tipo sin cupos configurados no reserva espacios.
+            activosHoy: totalTipo > 0 ? (activosHoy[tipo] || 0) : 0,
+        });
+    }
+
+    const sumar = (campo) => TIPOS_VEHICULO.reduce(
+        (total, tipo) => total + tipos[tipo][campo],
+        0
+    );
+
+    return {
+        total: sumar('total'),
+        ocupados: sumar('ocupados'),
+        disponibles: sumar('disponibles'),
+        reservados: sumar('reservados'),
+        activos_hoy: sumar('activos_hoy'),
+        propietarios_dentro: sumar('propietarios_dentro'),
+        externos_dentro: sumar('externos_dentro'),
+        visitantes_dentro: sumar('visitantes_dentro'),
+        cupos_no_residentes: sumar('cupos_no_residentes'),
+        sobrecupo: TIPOS_VEHICULO.some((tipo) => tipos[tipo].sobrecupo),
+        tipos,
     };
 };
 
@@ -70,6 +112,32 @@ const validarPlaca = (placa) => {
     }
 
     return placaNormalizada;
+};
+
+const validarTipoVehiculo = (tipo) => {
+    if (tipo === undefined || tipo === null || tipo === '') {
+        throw new AppError(
+            'TIPO_VEHICULO_REQUERIDO',
+            400,
+            'Debe indicar si el vehículo es carro o moto.'
+        );
+    }
+
+    return normalizarTipoVehiculo(tipo);
+};
+
+const estadoTipoValido = (estado, tipo) => {
+    const estadoTipo = estado.tipos[tipo];
+
+    if (!estadoTipo || estadoTipo.total <= 0) {
+        throw new AppError(
+            'TIPO_NO_CONFIGURADO',
+            400,
+            `No hay parqueaderos configurados para ${nombreTipo(tipo)}.`
+        );
+    }
+
+    return estadoTipo;
 };
 
 const asegurarPlacaLibre = async (placa, client) => {
@@ -102,9 +170,8 @@ export const registrarEntrada = async (datos, registradoPor) => {
 
     const resultado = await withTransaction(async (client) => {
         const unidad = await ParqueaderoRepository.findUnidadForUpdate(client);
-        const total = totalUnidad(unidad);
 
-        if (!unidad || total <= 0) {
+        if (!unidad || capacidadesPorTipo(unidad).total <= 0) {
             throw new AppError(
                 'PARQUEADERO_NO_CONFIGURADO',
                 400,
@@ -133,13 +200,15 @@ export const registrarEntrada = async (datos, registradoPor) => {
                 );
             }
 
+            const tipo = normalizarTipoVehiculo(vehiculo.tipo);
             const estado = await calcularEstado(client);
+            const estadoTipo = estadoTipoValido(estado, tipo);
 
-            if (estado.ocupados >= estado.total) {
+            if (estadoTipo.ocupados >= estadoTipo.total) {
                 throw new AppError(
                     'PARQUEADERO_LLENO',
                     409,
-                    'No hay cupos disponibles en el parqueadero.'
+                    `No hay cupos disponibles para ${nombreTipo(tipo)} en el parqueadero.`
                 );
             }
 
@@ -148,6 +217,7 @@ export const registrarEntrada = async (datos, registradoPor) => {
                 usuario_id: vehiculo.usuario_id,
                 casa_apto: vehiculo.casa_apto,
                 placa,
+                tipo_vehiculo: tipo,
                 origen: 'propietario',
                 registrado_por: registradoPor,
                 observaciones,
@@ -174,13 +244,15 @@ export const registrarEntrada = async (datos, registradoPor) => {
             );
         }
 
+        const tipo = validarTipoVehiculo(datos.tipo_vehiculo);
         const estado = await calcularEstado(client);
+        const estadoTipo = estadoTipoValido(estado, tipo);
 
-        if (estado.cupos_no_residentes <= 0) {
+        if (estadoTipo.cupos_no_residentes <= 0) {
             throw new AppError(
                 'SIN_CUPO_NO_RESIDENTES',
                 409,
-                'No hay cupos disponibles para vehículos no residentes.'
+                `No hay cupos disponibles para ${nombreTipo(tipo)} no residentes.`
             );
         }
 
@@ -189,6 +261,7 @@ export const registrarEntrada = async (datos, registradoPor) => {
             usuario_id: propietario.id,
             casa_apto: propietario.casa_apto,
             placa,
+            tipo_vehiculo: tipo,
             origen: 'externo',
             registrado_por: registradoPor,
             observaciones,
@@ -235,6 +308,7 @@ export const listarVehiculos = async (termino = '') => {
 
     return vehiculos.map((vehiculo) => ({
         ...vehiculo,
+        tipo: normalizarTipoVehiculo(vehiculo.tipo),
         dias_parqueadero: (vehiculo.dias_parqueadero || []).map(Number),
         ...estadoParqueaderoVehiculo(vehiculo),
     }));
@@ -251,6 +325,74 @@ export const listarMovimientos = async (estado = 'activos', limite = 100) => {
     }
 
     throw new AppError('ESTADO_INVALIDO', 400, 'Estado de movimientos inválido.');
+};
+
+const parsearCupo = (valor, actual, nombre) => {
+    if (valor === undefined) return actual;
+    if (valor === null || valor === '') return 0;
+
+    const numero = Number(valor);
+
+    if (!Number.isInteger(numero) || numero < 0) {
+        throw new AppError(
+            'CAPACIDAD_INVALIDA',
+            400,
+            `Los cupos de ${nombre} deben ser un número entero mayor o igual a 0.`
+        );
+    }
+
+    return numero;
+};
+
+export const actualizarCapacidad = async (datos) => {
+    return withTransaction(async (client) => {
+        const unidad = await ParqueaderoRepository.findUnidadForUpdate(client);
+
+        if (!unidad) {
+            throw new AppError(
+                'UNIDAD_NO_CONFIGURADA',
+                404,
+                'La unidad residencial no está configurada.'
+            );
+        }
+
+        const actuales = capacidadesPorTipo(unidad);
+        const carros = parsearCupo(datos.parqueaderos_carros, actuales.carro, 'carros');
+        const motos = parsearCupo(datos.parqueaderos_motos, actuales.moto, 'motos');
+
+        if (carros + motos <= 0) {
+            throw new AppError(
+                'CAPACIDAD_INVALIDA',
+                400,
+                'Debe configurar al menos un parqueadero de carros o motos.'
+            );
+        }
+
+        const estado = await calcularEstado(client);
+
+        if (carros < estado.tipos.carro.ocupados) {
+            throw new AppError(
+                'CAPACIDAD_INVALIDA',
+                400,
+                `No puedes dejar menos cupos de carros que los carros que están dentro (${estado.tipos.carro.ocupados}).`
+            );
+        }
+
+        if (motos < estado.tipos.moto.ocupados) {
+            throw new AppError(
+                'CAPACIDAD_INVALIDA',
+                400,
+                `No puedes dejar menos cupos de motos que las motos que están dentro (${estado.tipos.moto.ocupados}).`
+            );
+        }
+
+        await ParqueaderoRepository.actualizarCapacidadUnidad({ carros, motos }, client);
+
+        return {
+            capacidad: { carros, motos, total: carros + motos },
+            estado: await calcularEstado(client),
+        };
+    });
 };
 
 export const actualizarVehiculo = async (id, datos) => {
@@ -304,6 +446,7 @@ export const actualizarVehiculo = async (id, datos) => {
 
         return {
             ...actualizado,
+            tipo: normalizarTipoVehiculo(actualizado.tipo),
             dias_parqueadero: (actualizado.dias_parqueadero || []).map(Number),
             ...estadoParqueaderoVehiculo(actualizado),
         };

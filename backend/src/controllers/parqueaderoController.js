@@ -66,3 +66,12 @@ export const actualizarVehiculo = async (req, res, next) => {
         manejarError(error, res, next, 'Error al actualizar el vehículo');
     }
 };
+
+export const actualizarCapacidad = async (req, res, next) => {
+    try {
+        const resultado = await ParqueaderoService.actualizarCapacidad(req.body);
+        res.json(resultado);
+    } catch (error) {
+        manejarError(error, res, next, 'Error al actualizar la capacidad del parqueadero');
+    }
+};

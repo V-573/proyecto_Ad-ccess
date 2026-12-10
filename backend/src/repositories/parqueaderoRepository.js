@@ -15,44 +15,74 @@ const SQL_HABILITADO_HOY = `
     ))
 `;
 
+const conteoPorTipo = (rows) => rows.reduce((acumulado, fila) => {
+    const tipo = fila.tipo || 'carro';
+    acumulado[tipo] = Number(fila.count) || 0;
+    return acumulado;
+}, { carro: 0, moto: 0 });
+
 export const findUnidadForUpdate = async (client) => {
     const { rows } = await client.query(
-        'SELECT id, parqueaderos_totales FROM unidades_residenciales LIMIT 1 FOR UPDATE'
+        `SELECT id, parqueaderos_totales, parqueaderos_carros, parqueaderos_motos
+         FROM unidades_residenciales LIMIT 1 FOR UPDATE`
     );
     return rows[0];
 };
 
 export const findUnidad = async (client = pool) => {
     const { rows } = await client.query(
-        'SELECT id, parqueaderos_totales FROM unidades_residenciales LIMIT 1'
+        `SELECT id, parqueaderos_totales, parqueaderos_carros, parqueaderos_motos
+         FROM unidades_residenciales LIMIT 1`
     );
     return rows[0];
 };
 
-export const contarResidentesDentro = async (client = pool) => {
-    const { rows } = await client.query(
-        "SELECT COUNT(*)::int AS count FROM movimientos_parqueadero WHERE origen = 'propietario' AND fecha_salida IS NULL"
-    );
-    return rows[0].count;
-};
-
-export const contarExternosDentro = async (client = pool) => {
-    const { rows } = await client.query(
-        "SELECT COUNT(*)::int AS count FROM movimientos_parqueadero WHERE origen = 'externo' AND fecha_salida IS NULL"
-    );
-    return rows[0].count;
-};
-
-export const contarVisitantesConVehiculoDentro = async (client = pool) => {
-    const { rows } = await client.query(
-        'SELECT COUNT(*)::int AS count FROM registros_acceso WHERE tiene_vehiculo = TRUE AND fecha_salida_vehiculo IS NULL'
-    );
-    return rows[0].count;
-};
-
-export const contarActivosHoy = async (client = pool) => {
+export const actualizarCapacidadUnidad = async (capacidad, client = pool) => {
+    const { carros, motos } = capacidad;
     const { rows } = await client.query(`
-        SELECT COUNT(*)::int AS count
+        UPDATE unidades_residenciales
+        SET parqueaderos_carros = $1::int,
+            parqueaderos_motos = $2::int,
+            parqueaderos_totales = $1::int + $2::int
+        WHERE id = (SELECT id FROM unidades_residenciales LIMIT 1)
+        RETURNING id, parqueaderos_totales, parqueaderos_carros, parqueaderos_motos
+    `, [carros, motos]);
+    return rows[0];
+};
+
+export const contarResidentesDentroPorTipo = async (client = pool) => {
+    const { rows } = await client.query(`
+        SELECT COALESCE(tipo_vehiculo, 'carro') AS tipo, COUNT(*)::int AS count
+        FROM movimientos_parqueadero
+        WHERE origen = 'propietario' AND fecha_salida IS NULL
+        GROUP BY COALESCE(tipo_vehiculo, 'carro')
+    `);
+    return conteoPorTipo(rows);
+};
+
+export const contarExternosDentroPorTipo = async (client = pool) => {
+    const { rows } = await client.query(`
+        SELECT COALESCE(tipo_vehiculo, 'carro') AS tipo, COUNT(*)::int AS count
+        FROM movimientos_parqueadero
+        WHERE origen = 'externo' AND fecha_salida IS NULL
+        GROUP BY COALESCE(tipo_vehiculo, 'carro')
+    `);
+    return conteoPorTipo(rows);
+};
+
+export const contarVisitantesConVehiculoDentroPorTipo = async (client = pool) => {
+    const { rows } = await client.query(`
+        SELECT COALESCE(tipo_vehiculo, 'carro') AS tipo, COUNT(*)::int AS count
+        FROM registros_acceso
+        WHERE tiene_vehiculo = TRUE AND fecha_salida_vehiculo IS NULL
+        GROUP BY COALESCE(tipo_vehiculo, 'carro')
+    `);
+    return conteoPorTipo(rows);
+};
+
+export const contarActivosHoyPorTipo = async (client = pool) => {
+    const { rows } = await client.query(`
+        SELECT v.tipo AS tipo, COUNT(*)::int AS count
         FROM vehiculos v
         JOIN usuarios u ON u.id = v.usuario_id
         WHERE v.parqueadero_activo = TRUE
@@ -67,8 +97,9 @@ export const contarActivosHoy = async (client = pool) => {
                   AND d.dia_semana = EXTRACT(ISODOW FROM CURRENT_DATE)::int
             )
           )
+        GROUP BY v.tipo
     `);
-    return rows[0].count;
+    return conteoPorTipo(rows);
 };
 
 export const findVehiculoByPlaca = async (placa, client = pool) => {
@@ -107,6 +138,7 @@ export const findVisitanteVehiculoActivoByPlaca = async (placa, client = pool) =
             r.id,
             r.nombre_visitante,
             r.placa_vehiculo AS placa,
+            r.tipo_vehiculo,
             r.fecha_entrada,
             r.motivo,
             r.usuario_visitado_id,
@@ -128,6 +160,7 @@ export const insertarMovimiento = async (datos, client = pool) => {
         usuario_id,
         casa_apto,
         placa,
+        tipo_vehiculo,
         origen,
         registrado_por,
         observaciones,
@@ -135,14 +168,15 @@ export const insertarMovimiento = async (datos, client = pool) => {
 
     const { rows } = await client.query(`
         INSERT INTO movimientos_parqueadero
-        (vehiculo_id, usuario_id, casa_apto, placa, origen, registrado_por, observaciones)
-        VALUES ($1, $2, $3, $4, $5, $6, $7)
+        (vehiculo_id, usuario_id, casa_apto, placa, tipo_vehiculo, origen, registrado_por, observaciones)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
         RETURNING *
     `, [
         vehiculo_id || null,
         usuario_id || null,
         casa_apto || null,
         placa,
+        tipo_vehiculo || 'carro',
         origen,
         registrado_por || null,
         observaciones || '',
@@ -163,7 +197,7 @@ export const cerrarVehiculoVisitante = async (id, client = pool) => {
         UPDATE registros_acceso
         SET fecha_salida_vehiculo = CURRENT_TIMESTAMP
         WHERE id = $1 AND fecha_salida_vehiculo IS NULL
-        RETURNING id, placa_vehiculo, fecha_entrada, fecha_salida_vehiculo
+        RETURNING id, placa_vehiculo, tipo_vehiculo, fecha_entrada, fecha_salida_vehiculo
     `, [id]);
     return rows[0];
 };
@@ -189,12 +223,13 @@ export const listarVehiculos = async (termino = '', client = pool) => {
         FROM vehiculos v
         JOIN usuarios u ON u.id = v.usuario_id
         LEFT JOIN vehiculo_dias_parqueadero d ON d.vehiculo_id = v.id
-        WHERE (
+        WHERE u.activo = TRUE
+          AND (
             $1 = ''
             OR v.placa ILIKE $2
             OR u.nombre_completo ILIKE $2
             OR u.casa_apto ILIKE $2
-        )
+          )
         GROUP BY v.id, u.id
         ORDER BY u.casa_apto NULLS LAST, v.placa
     `, [termino, patron]);
@@ -254,6 +289,7 @@ export const listarMovimientosActivos = async (client = pool) => {
         SELECT
             m.id,
             m.placa,
+            COALESCE(m.tipo_vehiculo, v.tipo, 'carro') AS tipo_vehiculo,
             m.origen,
             m.fecha_entrada,
             NULL::timestamp without time zone AS fecha_salida,
@@ -264,6 +300,7 @@ export const listarMovimientosActivos = async (client = pool) => {
             g.nombre_completo AS registrado_por_nombre,
             m.observaciones
         FROM movimientos_parqueadero m
+        LEFT JOIN vehiculos v ON v.id = m.vehiculo_id
         LEFT JOIN usuarios u ON u.id = m.usuario_id
         LEFT JOIN usuarios g ON g.id = m.registrado_por
         WHERE m.fecha_salida IS NULL
@@ -273,6 +310,7 @@ export const listarMovimientosActivos = async (client = pool) => {
         SELECT
             r.id,
             r.placa_vehiculo AS placa,
+            COALESCE(r.tipo_vehiculo, 'carro') AS tipo_vehiculo,
             'visitante'::character varying AS origen,
             r.fecha_entrada,
             NULL::timestamp without time zone AS fecha_salida,
@@ -299,6 +337,7 @@ export const listarHistorial = async (limite = 100, client = pool) => {
             SELECT
                 m.id,
                 m.placa,
+                COALESCE(m.tipo_vehiculo, v.tipo, 'carro') AS tipo_vehiculo,
                 m.origen,
                 m.fecha_entrada,
                 m.fecha_salida,
@@ -307,6 +346,7 @@ export const listarHistorial = async (limite = 100, client = pool) => {
                 m.casa_apto,
                 m.observaciones
             FROM movimientos_parqueadero m
+            LEFT JOIN vehiculos v ON v.id = m.vehiculo_id
             LEFT JOIN usuarios u ON u.id = m.usuario_id
             WHERE m.fecha_salida IS NOT NULL
 
@@ -315,6 +355,7 @@ export const listarHistorial = async (limite = 100, client = pool) => {
             SELECT
                 r.id,
                 r.placa_vehiculo AS placa,
+                COALESCE(r.tipo_vehiculo, 'carro') AS tipo_vehiculo,
                 'visitante'::character varying AS origen,
                 r.fecha_entrada,
                 r.fecha_salida_vehiculo AS fecha_salida,
