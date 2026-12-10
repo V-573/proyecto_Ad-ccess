@@ -2,6 +2,15 @@
 
 > Solo decisiones activas. Eliminar o reemplazar las obsoletas.
 
+## 2026-12-10 — Parqueadero separado por carros y motos
+- Decisión: `unidades_residenciales` configura `parqueaderos_carros` y `parqueaderos_motos`; `parqueaderos_totales` es la suma.
+- Decisión: motos es opcional (vacío = 0); si un tipo tiene 0 cupos queda deshabilitado.
+- Decisión: los movimientos y visitantes guardan `tipo_vehiculo`; externos y visitantes con vehículo deben indicarlo.
+- Decisión: los cupos reservados y no residentes se calculan por tipo.
+- Decisión: los vehículos de usuarios eliminados no aparecen ni reservan cupo; sus movimientos activos se conservan para registrar salida.
+- Decisión: el admin puede editar la capacidad desde la vista de Parqueadero; no puede dejarla por debajo de la ocupación actual.
+- Motivo: la unidad necesita controlar motos y carros por separado y no todos los conjuntos tienen parqueadero de motos.
+
 ## 2026-12-10 — Parqueadero con cupos reservados y rotación
 - Decisión: los cupos de propietarios habilitados se reservan; externos y visitantes usan `cupos_no_residentes`.
 - Decisión: rotación por días ISO en `vehiculo_dias_parqueadero` más interruptor `vehiculos.parqueadero_activo`, administrado solo por el admin.

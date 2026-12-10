@@ -24,6 +24,9 @@ Login, configuración inicial y CRUD de usuarios con roles.
 - Solo el propietario tiene familiares y vehículos.
 - La relación de cada familiar debe pertenecer a la lista permitida.
 - `configuracion-inicial` solo tiene sentido si aún no existe una unidad residencial.
+- `configuracion-inicial` recibe `parqueaderos_carros` (obligatorio) y `parqueaderos_motos` (opcional, vacío = 0).
+- `parqueaderos_totales` se guarda como la suma de carros y motos; debe haber al menos un cupo.
+- Cada vehículo guarda `tipo` como `carro` o `moto`; valores libres se normalizan (contiene “moto” → moto, resto → carro).
 - El detalle de usuario incluye `familiares` y `vehiculos` (vacíos si no es propietario).
 - Cada vehículo incluye `parqueadero_activo`, `dias_parqueadero`, `habilitado_hoy` y `estado_parqueadero`.
 - `estado_parqueadero`: `habilitado`, `siempre`, `fuera_turno` o `desactivado`.
@@ -52,6 +55,7 @@ Login, configuración inicial y CRUD de usuarios con roles.
 | Casa/apartamento duplicado | 400 | `La casa o apartamento ya está registrada` |
 | Placa duplicada | 409 | `La placa ya está registrada` |
 | Placa vacía | 400 | `La placa del vehículo es obligatoria` |
+| Parqueaderos inválidos | 400 | `Los parqueaderos de carros deben ser un número entero mayor o igual a 0.` |
 | Relación familiar inválida | 400 | `Selecciona una relación válida para cada familiar` |
 | Usuario inexistente o ya inactivo | 404 | `Usuario no encontrado` |
 | Login de usuario inactivo | 403 | `Usuario desactivado` |
