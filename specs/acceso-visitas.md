@@ -33,7 +33,11 @@
 - `historial` une visitas y movimientos de parqueadero (propietarios y externos) con el campo `fuente`
   (`registro_acceso` o `movimiento_parqueadero`) y `origen` (`visitante`, `propietario` o `externo`).
 - Las visitas a Administración se muestran como “Administración”, sin apartamento.
-- `lista-gestion`: solo `fecha_salida IS NULL`.
+- `lista-gestion` incluye visitas activas (`fecha_salida IS NULL`) y movimientos de parqueadero activos
+  (`movimientos_parqueadero.fecha_salida IS NULL`), con `fuente`, `origen`, placa, tipo y casa.
+- El botón Salida de la lista cierra la visita o el movimiento de parqueadero según `fuente`
+  (`PUT /api/acceso/salida/:id` o `POST /api/parqueadero/salida` con la placa).
+- Al salir un vehículo desde cualquiera de los dos módulos se libera el cupo y desaparece de ambas listas.
 - `activos` devuelve `id`, `nombre_visitante`, `identificacion`, `fecha_entrada`, `placa_vehiculo`.
 - `historial` y `lista-gestion` incluyen `motivo`.
 - En la UI el tipo se muestra como: `personal` → Visita personal, `trabajador` → Trabajador, `domicilio` → Domicilio, `mantenimiento` → Mantenimiento.
@@ -47,3 +51,5 @@
 - El historial mantiene todos los registros, incluidos propietarios y externos de parqueadero.
 - Se puede registrar una visita dirigida a Administración sin propietario.
 - Las entradas y salidas desde Parqueadero aparecen en el historial general.
+- Los vehículos registrados desde Parqueadero aparecen en “Visitantes y vehículos dentro”.
+- El historial usa una sola etiqueta “Dentro” para registros sin salida.

@@ -7,6 +7,8 @@
 - Decisión: `disponibles` es el valor de cupos no residentes; el porcentaje muestra cupos comprometidos (`total - disponibles`).
 - Decisión: un vehículo externo con observación genera una novedad en la minuta en la misma transacción.
 - Decisión: las visitas pueden dirigirse a “Administración” sin propietario (`usuario_visitado_id = NULL`).
+- Decisión: la lista de Visitantes muestra también los vehículos activos de Parqueadero, sin crear visitas ficticias.
+- Decisión: el botón Salida cierra la visita o el movimiento de parqueadero según su `fuente`.
 - Motivo: evitar historiales incompletos, porcentajes contradictorios y perder la novedad de un vehículo nuevo.
 - Consecuencia: no requiere cambios de esquema; las consultas de visitantes usan `LEFT JOIN`.
 

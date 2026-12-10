@@ -56,9 +56,16 @@ const Visitantes = () => {
                             const conVehiculo = v.tiene_vehiculo || Boolean(v.placa_vehiculo);
 
                             return (
-                                <tr key={v.id} className="fila">
-                                    <td>{v.nombre_visitante}</td>
-                                    <td>{v.identificacion_visitante}</td>
+                                <tr key={`${v.fuente || 'registro_acceso'}-${v.id}`} className="fila">
+                                    <td>
+                                        {v.nombre_visitante}
+                                        {v.fuente === 'movimiento_parqueadero' && (
+                                            <span className="visitantes-sub">
+                                                {v.origen === 'propietario' ? 'Vehículo de propietario' : 'Vehículo externo'}
+                                            </span>
+                                        )}
+                                    </td>
+                                    <td>{v.identificacion_visitante || '—'}</td>
                                     <td>
                                         {v.casa_apto ? `Apto ${v.casa_apto}` : (v.visitado_nombre || 'Administración')}
                                         {v.casa_apto && v.visitado_nombre && (

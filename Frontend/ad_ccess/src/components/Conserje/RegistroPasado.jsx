@@ -111,9 +111,7 @@ const RegistroPasado = () => {
                                         {v.fecha_salida ? (
                                             formatearFecha(v.fecha_salida)
                                         ) : (
-                                            <span className="historial-en-edificio">
-                                                {v.origen === 'visitante' ? 'En conjunto' : 'Dentro'}
-                                            </span>
+                                            <span className="historial-en-edificio">Dentro</span>
                                         )}
                                         {v.origen === 'visitante' && v.placa_vehiculo && (
                                             <span className="historial-sub">

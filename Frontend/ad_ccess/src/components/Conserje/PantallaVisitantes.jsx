@@ -131,11 +131,20 @@ const PantallaVisitantes = () => {
         }
     };
 
-    const registrarSalida = async (id) => {
+    const registrarSalida = async (registro) => {
         try {
-            await axios.put(`http://localhost:4000/api/acceso/salida/${id}`, {}, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
+            if (registro.fuente === 'movimiento_parqueadero') {
+                // Los vehículos registrados desde Parqueadero se cierran por placa.
+                await axios.post('http://localhost:4000/api/parqueadero/salida', {
+                    placa: registro.placa_vehiculo,
+                }, {
+                    headers: { Authorization: `Bearer ${token}` }
+                });
+            } else {
+                await axios.put(`http://localhost:4000/api/acceso/salida/${registro.id}`, {}, {
+                    headers: { Authorization: `Bearer ${token}` }
+                });
+            }
 
             await cargarVisitantesActivos(); // Quita al visitante de la tabla
             await actualizarCupos();          // Libera el espacio en el widget
@@ -322,7 +331,7 @@ const PantallaVisitantes = () => {
                 {/* COLUMNA DERECHA: TABLA DE PRESENTES */}
                 <div className="visitantes-tabla-card">
                     <h3 className="visitantes-card-title">
-                        Visitantes en el Edificio ({visitantes.length})
+                        Visitantes y vehículos dentro ({visitantes.length})
                     </h3>
                     <div className="visitantes-tabla-scroll">
                         <table className="visitantes-tabla">
@@ -338,15 +347,23 @@ const PantallaVisitantes = () => {
                             <tbody>
                                 {visitantesPagina.length > 0 ? (
                                     visitantesPagina.map(v => (
-                                        <tr key={v.id}>
+                                        <tr key={`${v.fuente || 'registro_acceso'}-${v.id}`}>
                                             <td>
                                                 <div className="visitantes-nombre">{v.nombre_visitante}</div>
-                                                <div className="visitantes-sub">{v.identificacion_visitante}</div>
+                                                <div className="visitantes-sub">
+                                                    {v.identificacion_visitante || (v.origen === 'externo' ? 'Vehículo externo' : 'Vehículo registrado')}
+                                                </div>
                                             </td>
                                             <td>
-                                                <span className={`visitantes-tipo ${claseMotivo(v.motivo)}`}>
-                                                    {etiquetaMotivo(v.motivo)}
-                                                </span>
+                                                {v.fuente === 'movimiento_parqueadero' ? (
+                                                    <span className={`visitantes-tipo visitantes-tipo--${v.origen}`}>
+                                                        {v.origen === 'propietario' ? 'Propietario' : 'Externo'}
+                                                    </span>
+                                                ) : (
+                                                    <span className={`visitantes-tipo ${claseMotivo(v.motivo)}`}>
+                                                        {etiquetaMotivo(v.motivo)}
+                                                    </span>
+                                                )}
                                             </td>
                                             <td>
                                                 <div>{v.casa_apto ? `Apto ${v.casa_apto}` : (v.visitado_nombre || 'Administración')}</div>
@@ -367,7 +384,7 @@ const PantallaVisitantes = () => {
                                             </td>
                                             <td style={{ textAlign: 'center' }}>
                                                 <button
-                                                    onClick={() => registrarSalida(v.id)}
+                                                    onClick={() => registrarSalida(v)}
                                                     className="visitantes-btn-salida"
                                                     title="Marcar Salida"
                                                 >

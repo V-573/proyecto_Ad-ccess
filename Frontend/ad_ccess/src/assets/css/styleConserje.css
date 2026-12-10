@@ -405,6 +405,18 @@
   color: #cbd5e1;
 }
 
+.visitantes-tipo--propietario {
+  background-color: rgba(59, 130, 246, 0.15);
+  border-color: rgba(59, 130, 246, 0.35);
+  color: #60a5fa;
+}
+
+.visitantes-tipo--externo {
+  background-color: rgba(245, 158, 11, 0.15);
+  border-color: rgba(245, 158, 11, 0.35);
+  color: #fbbf24;
+}
+
 .visitantes-tipo--otro {
   background-color: rgba(148, 163, 184, 0.12);
   border-color: var(--panel-border);
