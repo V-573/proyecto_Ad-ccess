@@ -15,6 +15,7 @@
 ## Reglas de negocio
 - `entrada` guarda `conserje_id` = usuario autenticado.
 - Motivos permitidos: `personal`, `trabajador`, `domicilio`, `mantenimiento`.
+- El formulario de entrada ofrece los cuatro motivos.
 - Un motivo fuera de la lista → `400 Motivo de visita inválido`.
 - Si `tiene_vehiculo = true`, valida cupo; sin cupo → `400`.
 - Placa se guarda en mayúsculas.
@@ -23,9 +24,12 @@
 - Historial y listas activas ordenan por `fecha_entrada DESC`.
 - `lista-gestion`: solo `fecha_salida IS NULL`.
 - `activos` devuelve `id`, `nombre_visitante`, `identificacion`, `fecha_entrada`, `placa_vehiculo`.
+- `historial` y `lista-gestion` incluyen `motivo`.
+- En la UI el tipo se muestra como: `personal` → Visita personal, `trabajador` → Trabajador, `domicilio` → Domicilio, `mantenimiento` → Mantenimiento.
 
 ## Criterios de aceptación
 - Entrada/salida y cupos se comportan igual tras el refactor.
 - Se puede registrar una entrada con motivo personal, trabajador, domicilio o mantenimiento.
+- La tabla de visitantes activos y el historial muestran el tipo de visita.
 - No se puede registrar salida dos veces.
 - El historial mantiene todos los registros.

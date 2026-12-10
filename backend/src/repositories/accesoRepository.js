@@ -93,6 +93,7 @@ export const listarHistorial = async (client = pool) => {
             r.nombre_visitante,
             r.identificacion_visitante,
             r.placa_vehiculo,
+            r.motivo,
             r.fecha_entrada,
             r.fecha_salida,
             u.nombre_completo as visitado_nombre,

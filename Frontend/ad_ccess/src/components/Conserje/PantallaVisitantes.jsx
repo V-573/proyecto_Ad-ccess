@@ -3,6 +3,7 @@ import axios from 'axios';
 import { UserPlus, LogOut } from 'lucide-react';
 import usePaginacion from '../../hooks/usePaginacion';
 import Paginacion from '../Paginacion';
+import { etiquetaMotivo, claseMotivo } from '../../utils/motivosVisita';
 
 const PantallaVisitantes = () => {
     const [visitantes, setVisitantes] = useState([]);
@@ -221,6 +222,7 @@ const PantallaVisitantes = () => {
                             onChange={e => setNuevoVisitante({ ...nuevoVisitante, motivo: e.target.value })}
                         >
                             <option value="personal">Visita Personal</option>
+                            <option value="trabajador">Trabajador</option>
                             <option value="domicilio">Domicilio</option>
                             <option value="mantenimiento">Mantenimiento</option>
                         </select>
@@ -261,6 +263,7 @@ const PantallaVisitantes = () => {
                             <thead>
                                 <tr>
                                     <th>Visitante</th>
+                                    <th>Tipo</th>
                                     <th>Destino</th>
                                     <th>Vehículo</th>
                                     <th style={{ textAlign: 'center' }}>Salida</th>
@@ -273,6 +276,11 @@ const PantallaVisitantes = () => {
                                             <td>
                                                 <div className="visitantes-nombre">{v.nombre_visitante}</div>
                                                 <div className="visitantes-sub">{v.identificacion_visitante}</div>
+                                            </td>
+                                            <td>
+                                                <span className={`visitantes-tipo ${claseMotivo(v.motivo)}`}>
+                                                    {etiquetaMotivo(v.motivo)}
+                                                </span>
                                             </td>
                                             <td>
                                                 <div>Apto {v.casa_apto}</div>
@@ -296,7 +304,7 @@ const PantallaVisitantes = () => {
                                     ))
                                 ) : (
                                     <tr>
-                                        <td colSpan="4" className="tabla-vacia">
+                                        <td colSpan="5" className="tabla-vacia">
                                             No hay visitantes registrados en este momento.
                                         </td>
                                     </tr>

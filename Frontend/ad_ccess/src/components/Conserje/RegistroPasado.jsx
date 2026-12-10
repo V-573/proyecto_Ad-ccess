@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import axios from 'axios';
 import usePaginacion from '../../hooks/usePaginacion';
 import Paginacion from '../Paginacion';
+import { etiquetaMotivo, claseMotivo } from '../../utils/motivosVisita';
 
 const RegistroPasado = () => {
     const [historial, setHistorial] = useState([]);
@@ -49,6 +50,7 @@ const RegistroPasado = () => {
                     <thead>
                         <tr>
                             <th>Visitante</th>
+                            <th>Tipo</th>
                             <th>Vehículo</th>
                             <th>Apto Visitado</th>
                             <th>Entrada</th>
@@ -62,6 +64,11 @@ const RegistroPasado = () => {
                                     <td>
                                         <strong>{v.nombre_visitante}</strong>
                                         <span className="historial-sub">{v.identificacion_visitante}</span>
+                                    </td>
+                                    <td>
+                                        <span className={`visitantes-tipo ${claseMotivo(v.motivo)}`}>
+                                            {etiquetaMotivo(v.motivo)}
+                                        </span>
                                     </td>
                                     <td>
                                         {v.placa_vehiculo ? (
@@ -82,7 +89,7 @@ const RegistroPasado = () => {
                             ))
                         ) : (
                             <tr>
-                                <td colSpan="5" className="tabla-vacia">No hay registros disponibles</td>
+                                <td colSpan="6" className="tabla-vacia">No hay registros disponibles</td>
                             </tr>
                         )}
                     </tbody>
