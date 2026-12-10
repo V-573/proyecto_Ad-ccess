@@ -226,11 +226,10 @@ const PantallaVisitantes = () => {
                     </h3>
 
                     <form className="visitantes-form" onSubmit={registrarEntrada}>
-                        <div className="visitantes-form-layout">
-                            <div className="visitantes-form-main">
-                                <div className="visitantes-form-seccion">
-                                    <p className="visitantes-seccion-titulo">Datos del visitante</p>
-
+                        <div className="visitantes-form-grid">
+                            <section className="visitantes-form-seccion">
+                                <p className="visitantes-seccion-titulo">Datos del visitante</p>
+                                <div className="visitantes-campos-grid">
                                     <label className="visitantes-campo">
                                         <span className="visitantes-label">Nombre completo</span>
                                         <input
@@ -261,83 +260,113 @@ const PantallaVisitantes = () => {
                                                 title="Lectura por QR próximamente"
                                             >
                                                 <ScanLine size={16} />
-                                                Escanear cédula
+                                                Escanear
                                             </button>
                                         </div>
                                         <span className="visitantes-ayuda">
-                                            Puedes digitar la cédula manualmente. El lector QR estará disponible próximamente.
+                                            Digita la cédula o usa el lector QR cuando esté disponible.
                                         </span>
                                     </label>
                                 </div>
+                            </section>
 
-                                <div className="visitantes-form-seccion">
-                                    <p className="visitantes-seccion-titulo">Destino y tipo de visita</p>
+                            <section className="visitantes-form-seccion visitantes-foto-seccion">
+                                <div className="visitantes-foto-header">
+                                    <p className="visitantes-seccion-titulo">Registro fotográfico</p>
+                                    <span className="visitantes-badge-proximo"><Clock size={12} /> Próximamente</span>
+                                </div>
+                                <div className="visitantes-foto-cuerpo">
+                                    <div className="visitantes-foto-placeholder" aria-label="Espacio para foto del visitante">
+                                        <Camera size={30} />
+                                        <span>Foto del visitante</span>
+                                    </div>
+                                    <div className="visitantes-foto-info">
+                                        <p className="visitantes-foto-texto">
+                                            Aquí se guardará la foto del visitante junto con sus datos.
+                                            La captura por cámara se habilitará en una próxima versión.
+                                        </p>
+                                        <button type="button" className="visitantes-btn-foto" disabled>
+                                            <Camera size={15} />
+                                            Capturar foto
+                                        </button>
+                                    </div>
+                                </div>
+                            </section>
 
+                            <section className="visitantes-form-seccion">
+                                <p className="visitantes-seccion-titulo">Destino y tipo de visita</p>
+
+                                <label className="visitantes-campo">
+                                    <span className="visitantes-label">Tipo de visita</span>
+                                    <select
+                                        className="visitantes-input"
+                                        value={nuevoVisitante.motivo}
+                                        onChange={e => cambiarMotivo(e.target.value)}
+                                    >
+                                        <option value="personal">Visita personal</option>
+                                        <option value="trabajador">Trabajador</option>
+                                        <option value="domicilio">Domicilio</option>
+                                        <option value="mantenimiento">Mantenimiento</option>
+                                        <option value="administracion">Administración (unidad residencial)</option>
+                                    </select>
+                                </label>
+
+                                {esAdministracion ? (
+                                    <div className="visitantes-destino-fijo">
+                                        <strong>Destino:</strong> Administración de la unidad residencial.
+                                        <span>No requiere seleccionar propietario.</span>
+                                    </div>
+                                ) : (
                                     <label className="visitantes-campo">
-                                        <span className="visitantes-label">Tipo de visita</span>
-                                        <select
-                                            className="visitantes-input"
-                                            value={nuevoVisitante.motivo}
-                                            onChange={e => cambiarMotivo(e.target.value)}
-                                        >
-                                            <option value="personal">Visita personal</option>
-                                            <option value="trabajador">Trabajador</option>
-                                            <option value="domicilio">Domicilio</option>
-                                            <option value="mantenimiento">Mantenimiento</option>
-                                            <option value="administracion">Administración (unidad residencial)</option>
-                                        </select>
+                                        <span className="visitantes-label">Apartamento o propietario</span>
+                                        <div className="visitantes-buscador">
+                                            <input
+                                                type="text"
+                                                className="visitantes-input"
+                                                placeholder="Buscar apartamento o propietario..."
+                                                value={nuevoVisitante.nombrePropietario}
+                                                onChange={e => buscarPropietario(e.target.value)}
+                                                required={!esAdministracion}
+                                            />
+                                            {resultadosPropietarios.length > 0 && (
+                                                <div className="visitantes-dropdown">
+                                                    {resultadosPropietarios.map(p => (
+                                                        <div
+                                                            key={p.id}
+                                                            onClick={() => seleccionarPropietario(p)}
+                                                            className="visitantes-dropdown-item"
+                                                        >
+                                                            <strong>{p.casa_apto}</strong> - {p.nombre_completo}
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            )}
+                                        </div>
+                                        {nuevoVisitante.usuario_visitado_id && (
+                                            <span className="visitantes-ayuda visitantes-ayuda--ok">Propietario seleccionado.</span>
+                                        )}
+                                    </label>
+                                )}
+                            </section>
+
+                            <section className="visitantes-form-seccion">
+                                <p className="visitantes-seccion-titulo">Vehículo</p>
+                                <div className="visitantes-vehiculo">
+                                    <label className="visitantes-checkbox">
+                                        <input
+                                            type="checkbox"
+                                            disabled={sinCupoVehiculo}
+                                            checked={nuevoVisitante.tiene_vehiculo}
+                                            onChange={(e) => setNuevoVisitante({ ...nuevoVisitante, tiene_vehiculo: e.target.checked })}
+                                        />
+                                        <span>¿Ingresa con vehículo?</span>
+                                        {sinCupoVehiculo && <span className="visitantes-chip-alerta">Sin cupo</span>}
                                     </label>
 
-                                    {esAdministracion ? (
-                                        <div className="visitantes-destino-fijo">
-                                            <strong>Destino:</strong> Administración de la unidad residencial.
-                                            <span>No requiere seleccionar propietario.</span>
-                                        </div>
-                                    ) : (
-                                        <label className="visitantes-campo">
-                                            <span className="visitantes-label">Apartamento o propietario</span>
-                                            <div className="visitantes-buscador">
-                                                <input
-                                                    type="text"
-                                                    className="visitantes-input"
-                                                    placeholder="Buscar apartamento o propietario..."
-                                                    style={{ backgroundColor: nuevoVisitante.usuario_visitado_id ? '#eff6ff' : 'white' }}
-                                                    value={nuevoVisitante.nombrePropietario}
-                                                    onChange={e => buscarPropietario(e.target.value)}
-                                                    required={!esAdministracion}
-                                                />
-                                                {resultadosPropietarios.length > 0 && (
-                                                    <div className="visitantes-dropdown">
-                                                        {resultadosPropietarios.map(p => (
-                                                            <div
-                                                                key={p.id}
-                                                                onClick={() => seleccionarPropietario(p)}
-                                                                className="visitantes-dropdown-item"
-                                                            >
-                                                                <strong>{p.casa_apto}</strong> - {p.nombre_completo}
-                                                            </div>
-                                                        ))}
-                                                    </div>
-                                                )}
-                                            </div>
-                                        </label>
-                                    )}
-                                </div>
-
-                                <div className="visitantes-form-seccion">
-                                    <p className="visitantes-seccion-titulo">Vehículo</p>
-                                    <div className="visitantes-vehiculo">
-                                        <label className="visitantes-checkbox">
-                                            <input
-                                                type="checkbox"
-                                                disabled={sinCupoVehiculo}
-                                                checked={nuevoVisitante.tiene_vehiculo}
-                                                onChange={(e) => setNuevoVisitante({ ...nuevoVisitante, tiene_vehiculo: e.target.checked })}
-                                            />
-                                            ¿Trae vehículo? {sinCupoVehiculo && <span style={{ color: '#f87171' }}>(Sin cupo para vehículos)</span>}
-                                        </label>
-                                        {nuevoVisitante.tiene_vehiculo && (
-                                            <div className="visitantes-vehiculo-campos">
+                                    {nuevoVisitante.tiene_vehiculo ? (
+                                        <div className="visitantes-vehiculo-campos">
+                                            <label className="visitantes-campo">
+                                                <span className="visitantes-label">Tipo</span>
                                                 <select
                                                     className="visitantes-input"
                                                     value={nuevoVisitante.tipo_vehiculo}
@@ -346,53 +375,45 @@ const PantallaVisitantes = () => {
                                                     <option value="carro">Carro</option>
                                                     <option value="moto">Moto</option>
                                                 </select>
+                                            </label>
+                                            <label className="visitantes-campo">
+                                                <span className="visitantes-label">Placa</span>
                                                 <input
                                                     type="text"
                                                     className="visitantes-input visitantes-placa"
-                                                    placeholder="Placa"
+                                                    placeholder="ABC123"
                                                     value={nuevoVisitante.placa_vehiculo}
                                                     onChange={e => setNuevoVisitante({ ...nuevoVisitante, placa_vehiculo: e.target.value.toUpperCase() })}
                                                     required
                                                 />
-                                            </div>
-                                        )}
-                                        {nuevoVisitante.tiene_vehiculo && tipoOcupaCupo && sinCupo && (
-                                            <span className="visitantes-aviso visitantes-aviso--error">
-                                                No hay cupo disponible para parqueadero vehicular.
-                                            </span>
-                                        )}
-                                        {nuevoVisitante.tiene_vehiculo && !tipoOcupaCupo && (
-                                            <span className="visitantes-aviso">
-                                                Se registra el ingreso con moto sin ocupar cupo de parqueadero.
-                                            </span>
-                                        )}
-                                    </div>
-                                </div>
-                            </div>
+                                            </label>
+                                        </div>
+                                    ) : (
+                                        <p className="visitantes-ayuda visitantes-ayuda--bloque">
+                                            Marca esta opción solo si el visitante ingresa en carro o moto.
+                                        </p>
+                                    )}
 
-                            <div className="visitantes-form-aside">
-                                <div className="visitantes-foto-card">
-                                    <div className="visitantes-foto-header">
-                                        <span className="visitantes-seccion-titulo">Registro fotográfico</span>
-                                        <span className="visitantes-badge-proximo"><Clock size={12} /> Próximamente</span>
-                                    </div>
-                                    <div className="visitantes-foto-placeholder" aria-label="Espacio para foto del visitante">
-                                        <Camera size={34} />
-                                        <span>Foto del visitante</span>
-                                    </div>
-                                    <p className="visitantes-foto-texto">
-                                        Aquí se guardará la foto del visitante junto con sus datos.
-                                        La captura por cámara se habilitará en una próxima versión.
-                                    </p>
-                                    <button type="button" className="visitantes-btn-foto" disabled>
-                                        <Camera size={15} />
-                                        Capturar foto
-                                    </button>
+                                    {nuevoVisitante.tiene_vehiculo && tipoOcupaCupo && sinCupo && (
+                                        <span className="visitantes-aviso visitantes-aviso--error">
+                                            No hay cupo disponible para parqueadero vehicular.
+                                        </span>
+                                    )}
+                                    {nuevoVisitante.tiene_vehiculo && !tipoOcupaCupo && (
+                                        <span className="visitantes-aviso">
+                                            La moto se registra sin ocupar cupo de parqueadero.
+                                        </span>
+                                    )}
                                 </div>
-                            </div>
+                            </section>
                         </div>
 
-                        <button type="submit" className="visitantes-btn-primary">Registrar ingreso</button>
+                        <div className="visitantes-form-acciones">
+                            <p className="visitantes-ayuda visitantes-ayuda--acciones">
+                                Los campos marcados como obligatorios deben completarse antes de registrar.
+                            </p>
+                            <button type="submit" className="visitantes-btn-primary">Registrar ingreso</button>
+                        </div>
                     </form>
                 </div>
 
