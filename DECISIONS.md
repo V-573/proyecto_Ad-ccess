@@ -2,6 +2,14 @@
 
 > Solo decisiones activas. Eliminar o reemplazar las obsoletas.
 
+## 2026-12-10 — Historial unificado y novedades de parqueadero
+- Decisión: el historial general une visitas y movimientos de parqueadero, con `fuente` y `origen`.
+- Decisión: `disponibles` es el valor de cupos no residentes; el porcentaje muestra cupos comprometidos (`total - disponibles`).
+- Decisión: un vehículo externo con observación genera una novedad en la minuta en la misma transacción.
+- Decisión: las visitas pueden dirigirse a “Administración” sin propietario (`usuario_visitado_id = NULL`).
+- Motivo: evitar historiales incompletos, porcentajes contradictorios y perder la novedad de un vehículo nuevo.
+- Consecuencia: no requiere cambios de esquema; las consultas de visitantes usan `LEFT JOIN`.
+
 ## 2026-12-10 — Parqueadero global con registro de moto sin cupo
 - Decisión: la disponibilidad es una cifra global: `total - reservados - externos_dentro - visitantes_dentro`.
 - Decisión: `unidades_residenciales` configura `parqueaderos_carros` y `parqueaderos_motos`; `parqueaderos_totales` es la suma.

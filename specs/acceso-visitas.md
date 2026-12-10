@@ -14,6 +14,9 @@
 
 ## Reglas de negocio
 - `entrada` guarda `conserje_id` = usuario autenticado.
+- Destino: un propietario activo o **Administración** de la unidad residencial.
+- Administración se envía con `destino_administracion = true` y se guarda con `usuario_visitado_id = NULL`.
+- Sin destino, destino inexistente o propietario inactivo → `400`.
 - Motivos permitidos: `personal`, `trabajador`, `domicilio`, `mantenimiento`.
 - El formulario de entrada ofrece los cuatro motivos.
 - Un motivo fuera de la lista → `400 Motivo de visita inválido`.
@@ -27,6 +30,9 @@
 - El vehículo de un visitante puede salir antes que la visita mediante `POST /api/parqueadero/salida`; eso solo libera el cupo del vehículo.
 - Parqueadero: `total`, `ocupados`, `disponibles`, `reservados`, `cupos_no_residentes` (nunca negativos) calculados con el total global, y `tipos.carro` / `tipos.moto` informativos.
 - Historial y listas activas ordenan por `fecha_entrada DESC`.
+- `historial` une visitas y movimientos de parqueadero (propietarios y externos) con el campo `fuente`
+  (`registro_acceso` o `movimiento_parqueadero`) y `origen` (`visitante`, `propietario` o `externo`).
+- Las visitas a Administración se muestran como “Administración”, sin apartamento.
 - `lista-gestion`: solo `fecha_salida IS NULL`.
 - `activos` devuelve `id`, `nombre_visitante`, `identificacion`, `fecha_entrada`, `placa_vehiculo`.
 - `historial` y `lista-gestion` incluyen `motivo`.
@@ -38,4 +44,6 @@
 - La tabla de visitantes activos y el historial muestran el tipo de visita.
 - Los visitantes con vehículo indican carro o moto; solo consumen cupo si corresponde.
 - No se puede registrar salida dos veces.
-- El historial mantiene todos los registros.
+- El historial mantiene todos los registros, incluidos propietarios y externos de parqueadero.
+- Se puede registrar una visita dirigida a Administración sin propietario.
+- Las entradas y salidas desde Parqueadero aparecen en el historial general.

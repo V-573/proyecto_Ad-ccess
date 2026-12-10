@@ -21,9 +21,10 @@ Registrar entradas y salidas de vehículos por placa, controlar cupos con una ca
 - `parqueaderos_totales` = suma de carros y motos; la disponibilidad es una sola cifra global.
 - `activos_hoy` = vehículos de propietarios activos habilitados para el día que ocupan cupo.
 - `reservados` = máximo entre `activos_hoy` y los propietarios que están dentro ocupando cupo.
-- `ocupados` = propietarios + externos + visitantes dentro que ocupan cupo.
-- `disponibles` = `max(0, total - ocupados)`.
-- `cupos_no_residentes` = `max(0, total - reservados - externos_dentro - visitantes_dentro)`.
+- `ocupados` = propietarios + externos + visitantes dentro que ocupan cupo (vehículos físicamente dentro).
+- `disponibles` = `max(0, total - reservados - externos_dentro - visitantes_dentro)`.
+- `cupos_no_residentes` conserva el mismo valor de `disponibles` por compatibilidad del contrato.
+- `comprometidos` = `total - disponibles`; `porcentaje_comprometido` = `round(comprometidos / total * 100)`.
 - `sobrecupo` = hay más vehículos activos que cupos totales.
 - `tipos` solo es informativo: `carro` y `moto` con `total`, `dentro`, `ocupados` y `sin_cupo`.
 
@@ -49,6 +50,13 @@ Registrar entradas y salidas de vehículos por placa, controlar cupos con una ca
   - Si ocupa cupo, solo se permite si `cupos_no_residentes > 0`.
   - Una moto sin parqueadero de motos entra siempre, como registro sin cupo.
 - Una placa no puede tener dos movimientos activos, ni siquiera entre propietarios, externos y visitantes.
+
+### Novedad en minuta por vehículo externo
+- Al registrar un vehículo externo con `observaciones` no vacías se crea una novedad en la minuta.
+- Descripción: placa, tipo, propietario, casa y la observación.
+- Categoría `Parqueadero`, importancia `NORMAL`, registrada por quien hizo la entrada.
+- Ambas operaciones van en la misma transacción: si falla una, no se guarda ninguna.
+- Sin observación no se crea novedad.
 
 ### Usuarios eliminados
 - Los vehículos de propietarios inactivos no aparecen en la lista de vehículos ni reservan cupo.
@@ -91,8 +99,8 @@ Registrar entradas y salidas de vehículos por placa, controlar cupos con una ca
 | Propietario del vehículo inactivo | 403 | `El propietario del vehículo está desactivado.` |
 | Vehículo desactivado o fuera de turno | 403 | `Vehículo desactivado por administración.` / `El vehículo no está habilitado para parqueadero hoy.` |
 | Placa ya está dentro | 409 | `El vehículo ya está registrado dentro.` |
-| Sin cupo físico | 409 | `No hay cupos disponibles en el parqueadero.` |
-| Sin cupo para no residentes | 409 | `No hay cupos disponibles para vehículos no residentes.` |
+| Sin cupo físico | 409 | `No se puede registrar el ingreso porque no hay cupo disponible para parqueadero vehicular.` |
+| Sin cupo para no residentes | 409 | `No se puede registrar el ingreso porque no hay cupo disponible para parqueadero vehicular.` |
 | Vehículo activo inexistente | 404 | `No hay un vehículo activo con esa placa.` |
 | Días inválidos | 400 | `Los días deben ser números entre 1 y 7.` |
 | Capacidad inválida | 400 | `Los cupos de carros deben ser un número entero mayor o igual a 0.` |
@@ -113,3 +121,7 @@ Registrar entradas y salidas de vehículos por placa, controlar cupos con una ca
 - El historial conserva movimientos de propietarios, externos y visitantes.
 - El perfil del propietario muestra sus vehículos y el estado de parqueadero.
 - La pantalla de Visitantes muestra los cupos no residentes reales con el total global.
+- El porcentaje mostrado representa los cupos comprometidos y concuerda con Disponibles.
+- La pantalla de Parqueadero no muestra “Motos sin cupo” ni una tarjeta duplicada de cupos no residentes.
+- Al no haber cupo se muestra el mensaje de parqueadero vehicular antes de enviar el formulario.
+- Un vehículo externo con observación deja novedad visible en la minuta.
