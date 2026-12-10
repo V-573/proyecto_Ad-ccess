@@ -83,9 +83,18 @@ const PantallaVisitantes = () => {
         setResultadosPropietarios([]);
     };
 
+    const seleccionarAdministracion = () => {
+        setNuevoVisitante({
+            ...nuevoVisitante,
+            usuario_visitado_id: 'administracion',
+            nombrePropietario: 'Administración (unidad residencial)',
+        });
+        setResultadosPropietarios([]);
+    };
+
     const registrarEntrada = async (e) => {
         e.preventDefault();
-        if (!nuevoVisitante.usuario_visitado_id) return alert("Selecciona un propietario");
+        if (!nuevoVisitante.usuario_visitado_id) return alert("Selecciona un propietario o Administración");
 
         if (nuevoVisitante.tiene_vehiculo && tipoOcupaCupo && sinCupo) {
             return alert("No hay cupos de parqueadero disponibles para el vehículo.");
@@ -96,6 +105,7 @@ const PantallaVisitantes = () => {
             nombre_visitante: nuevoVisitante.nombre,
             identificacion_visitante: nuevoVisitante.identificacion,
             usuario_visitado_id: nuevoVisitante.usuario_visitado_id,
+            destino_administracion: nuevoVisitante.usuario_visitado_id === 'administracion',
             motivo: nuevoVisitante.motivo,
             observaciones: nuevoVisitante.observaciones,
             tiene_vehiculo: nuevoVisitante.tiene_vehiculo,
@@ -140,7 +150,11 @@ const PantallaVisitantes = () => {
     };
 
     const buscarPropietario = async (termino) => {
-        setNuevoVisitante({ ...nuevoVisitante, nombrePropietario: termino });
+        setNuevoVisitante({
+            ...nuevoVisitante,
+            nombrePropietario: termino,
+            usuario_visitado_id: '',
+        });
         if (termino.length < 2) return setResultadosPropietarios([]);
 
         try {
@@ -153,11 +167,12 @@ const PantallaVisitantes = () => {
         }
     };
 
-    const porcentajeOcupacion = parqueadero.total > 0
-        ? Math.round((parqueadero.ocupados / parqueadero.total) * 100)
-        : 0;
-
-    const cuposNoResidentes = parqueadero.cupos_no_residentes ?? parqueadero.disponibles;
+    const cuposNoResidentes = parqueadero.disponibles ?? parqueadero.cupos_no_residentes ?? 0;
+    const porcentajeComprometido = parqueadero.porcentaje_comprometido ?? (
+        parqueadero.total > 0
+            ? Math.round(((parqueadero.total - cuposNoResidentes) / parqueadero.total) * 100)
+            : 0
+    );
     const hayMotos = (parqueadero.tipos?.moto?.total ?? 0) > 0;
     // Carro siempre ocupa cupo; moto solo si hay parqueadero de motos configurado.
     const tipoOcupaCupo = nuevoVisitante.tipo_vehiculo === 'carro' || hayMotos;
@@ -182,8 +197,8 @@ const PantallaVisitantes = () => {
                     </h2>
                 </div>
                 <div className="parqueadero-ocupacion">
-                    <div className="parqueadero-porcentaje">{porcentajeOcupacion}%</div>
-                    <p className="parqueadero-porcentaje-label">OCUPACIÓN ACTUAL</p>
+                    <div className="parqueadero-porcentaje">{porcentajeComprometido}%</div>
+                    <p className="parqueadero-porcentaje-label">CUPOS COMPROMETIDOS</p>
                 </div>
             </div>
 
@@ -214,11 +229,19 @@ const PantallaVisitantes = () => {
                             required
                         />
 
+                        <button
+                            type="button"
+                            className={`visitantes-btn-admin ${nuevoVisitante.usuario_visitado_id === 'administracion' ? 'activo' : ''}`}
+                            onClick={seleccionarAdministracion}
+                        >
+                            Administración (unidad residencial)
+                        </button>
+
                         <div className="visitantes-buscador">
                             <input
                                 type="text"
                                 className="visitantes-input"
-                                placeholder="Buscar Apto o Propietario..."
+                                placeholder="O buscar Apto o Propietario..."
                                 style={{ backgroundColor: nuevoVisitante.usuario_visitado_id ? '#eff6ff' : 'white' }}
                                 value={nuevoVisitante.nombrePropietario}
                                 onChange={e => buscarPropietario(e.target.value)}
@@ -326,8 +349,8 @@ const PantallaVisitantes = () => {
                                                 </span>
                                             </td>
                                             <td>
-                                                <div>Apto {v.casa_apto}</div>
-                                                <div className="visitantes-sub">{v.visitado_nombre}</div>
+                                                <div>{v.casa_apto ? `Apto ${v.casa_apto}` : (v.visitado_nombre || 'Administración')}</div>
+                                                {v.casa_apto && <div className="visitantes-sub">{v.visitado_nombre}</div>}
                                             </td>
                                             <td>
                                                 {v.tiene_vehiculo ? (

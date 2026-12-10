@@ -233,6 +233,26 @@
   border-color: var(--accent);
 }
 
+.visitantes-btn-admin {
+  width: 100%;
+  padding: 1rem 1.2rem;
+  border: 1px solid var(--accent);
+  border-radius: 0.6rem;
+  background-color: rgba(52, 152, 219, 0.1);
+  color: #7cc0ee;
+  font-size: 1.35rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.visitantes-btn-admin:hover,
+.visitantes-btn-admin.activo {
+  background-color: rgba(52, 152, 219, 0.24);
+  border-color: #60a5fa;
+  color: #bfdbfe;
+}
+
 .visitantes-buscador {
   position: relative;
 }

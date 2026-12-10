@@ -60,8 +60,8 @@ const Visitantes = () => {
                                     <td>{v.nombre_visitante}</td>
                                     <td>{v.identificacion_visitante}</td>
                                     <td>
-                                        Apto {v.casa_apto || '—'}
-                                        {v.visitado_nombre && (
+                                        {v.casa_apto ? `Apto ${v.casa_apto}` : (v.visitado_nombre || 'Administración')}
+                                        {v.casa_apto && v.visitado_nombre && (
                                             <span className="visitantes-sub">{v.visitado_nombre}</span>
                                         )}
                                     </td>

@@ -55,6 +55,8 @@ const ESTADO_INICIAL = {
     },
 };
 
+const MENSAJE_SIN_CUPO = 'No se puede registrar el ingreso porque no hay cupo disponible para parqueadero vehicular.';
+
 const normalizarPlaca = (placa) => (placa || '').toUpperCase().replace(/\s+/g, '').trim();
 
 const formatearFecha = (fecha) => {
@@ -153,6 +155,14 @@ const Parqueadero = () => {
 
     // Carro siempre ocupa cupo; moto solo si la unidad tiene parqueadero de motos.
     const tipoSeleccionadoOcupaCupo = tipoVehiculo === 'carro' || estado.tipos.moto.total > 0;
+    const vehiculoActualOcupaCupo = vehiculoDetectado
+        ? (vehiculoDetectado.tipo === 'carro' || estado.tipos.moto.total > 0)
+        : tipoSeleccionadoOcupaCupo;
+    const sinCupoParaRegistro = placaNormalizada.length >= 3
+        && vehiculoActualOcupaCupo
+        && (vehiculoDetectado
+            ? estado.ocupados >= estado.total
+            : estado.disponibles <= 0);
 
     const vehiculosFiltrados = useMemo(() => {
         const termino = busquedaVehiculos.trim().toLowerCase();
@@ -216,8 +226,8 @@ const Parqueadero = () => {
             return;
         }
 
-        if (!vehiculoDetectado && tipoSeleccionadoOcupaCupo && estado.cupos_no_residentes <= 0) {
-            mostrarAviso('error', 'No hay cupos disponibles para vehículos no residentes.');
+        if (sinCupoParaRegistro) {
+            mostrarAviso('error', MENSAJE_SIN_CUPO);
             return;
         }
 
@@ -283,7 +293,7 @@ const Parqueadero = () => {
                 : `Salida de ${placaSalida} registrada.`;
             mostrarAviso('exito', mensaje);
             await cargarDatos();
-            if (tab === 'historial') await cargarHistorial();
+            await cargarHistorial();
         } catch (error) {
             mostrarAviso('error', error.response?.data?.error || 'No se pudo registrar la salida.');
         } finally {
@@ -376,10 +386,6 @@ const Parqueadero = () => {
                     <span>Reservados residentes</span>
                     <strong>{estado.reservados}</strong>
                 </div>
-                <div className="parqueadero-widget parqueadero-widget--externo">
-                    <span>Cupos no residentes</span>
-                    <strong>{estado.cupos_no_residentes}</strong>
-                </div>
                 <div className="parqueadero-widget">
                     <span>Carros dentro</span>
                     <strong>{estado.tipos.carro.dentro}</strong>
@@ -388,12 +394,6 @@ const Parqueadero = () => {
                     <span>Motos dentro</span>
                     <strong>{estado.tipos.moto.dentro}</strong>
                 </div>
-                {estado.tipos.moto.sin_cupo > 0 && (
-                    <div className="parqueadero-widget">
-                        <span>Motos sin cupo</span>
-                        <strong>{estado.tipos.moto.sin_cupo}</strong>
-                    </div>
-                )}
             </div>
 
             {estado.sobrecupo && (
@@ -531,10 +531,16 @@ const Parqueadero = () => {
                             onChange={(e) => setObservaciones(e.target.value)}
                         />
 
+                        {sinCupoParaRegistro && (
+                            <div className="parqueadero-aviso parqueadero-aviso--error" role="alert">
+                                {MENSAJE_SIN_CUPO}
+                            </div>
+                        )}
+
                         <button
                             type="submit"
                             className="parqueadero-btn-primario"
-                            disabled={guardando || (esExterno && tipoSeleccionadoOcupaCupo && estado.cupos_no_residentes <= 0)}
+                            disabled={guardando || sinCupoParaRegistro}
                         >
                             Registrar entrada
                         </button>
