@@ -4,6 +4,13 @@ import clienteAxios from "../api/axios";
 import Sidebar from "../components/Sidebar";
 import Avatar from "./Avatar";
 
+const ETIQUETAS_PARQUEADERO = {
+  habilitado: "Parqueadero habilitado hoy",
+  siempre: "Parqueadero habilitado todos los días",
+  fuera_turno: "Fuera de turno hoy",
+  desactivado: "Desactivado por administración",
+};
+
 const PerfilUsuario = () => {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -125,9 +132,14 @@ const PerfilUsuario = () => {
               <ul className="vehiculos-lista">
                 {perfil.vehiculos?.length > 0 ? (
                   perfil.vehiculos.map((v) => (
-                    <li key={v.id || v.placa}>
-                      <i className="ph ph-car"></i> {v.placa} - {v.tipo} (
-                      {v.color})
+                    <li key={v.id || v.placa} className="vehiculo-item">
+                      <div className="vehiculo-datos">
+                        <strong><i className="ph ph-car"></i> {v.placa}</strong>
+                        <span>{v.tipo} ({v.color})</span>
+                      </div>
+                      <span className={`vehiculo-estado vehiculo-estado--${v.estado_parqueadero || 'desactivado'}`}>
+                        {ETIQUETAS_PARQUEADERO[v.estado_parqueadero] || 'Sin estado'}
+                      </span>
                     </li>
                   ))
                 ) : (

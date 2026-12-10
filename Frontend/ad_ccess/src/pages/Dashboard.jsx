@@ -3,6 +3,7 @@ import { useLocation } from "react-router-dom";
 import Sidebar from "../components/Sidebar";
 import InicioConserje from "../components/Conserje/InicioConcerje.jsx"; // Asegúrate de que la ruta sea correcta
 import PantallaVisitantes from "../components/Conserje/PantallaVisitantes.jsx";
+import Parqueadero from "../components/Conserje/Parqueadero.jsx";
 import RegistroPasado from "../components/Conserje/RegistroPasado.jsx";
 import Minuta from "../components/Conserje/Minuta.jsx";
 import Visitantes from "../components/Visitantes.jsx";
@@ -82,6 +83,8 @@ const Dashboard = () => {
         case "visitantes":
           return <PantallaVisitantes />;
         case "parqueadero":
+          return <Parqueadero />;
+        case "historial":
           return <RegistroPasado />;
         case "minuta":
           return <Minuta />;
@@ -114,6 +117,8 @@ const Dashboard = () => {
         case "visitantes":
           return <Visitantes />;
         case "parqueadero":
+          return <Parqueadero />;
+        case "historial":
           return <RegistroPasado />;
         case "minuta":
           return <Minuta />; // <--- Ahora el Admin también puede entrar aquí

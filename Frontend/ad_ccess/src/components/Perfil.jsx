@@ -6,6 +6,13 @@ const Perfil = () => {
     const [perfil, setPerfil] = useState(null);
     const [cargando, setCargando] = useState(true);
 
+    const ESTADOS_PARQUEADERO = {
+        habilitado: 'Parqueadero habilitado hoy',
+        siempre: 'Parqueadero habilitado todos los días',
+        fuera_turno: 'Fuera de turno hoy',
+        desactivado: 'Desactivado por administración',
+    };
+
     useEffect(() => {
         const obtenerDatosPerfil = async () => {
             try {
@@ -82,6 +89,32 @@ const Perfil = () => {
                         </div>
                     ) : (
                         <p className="perfil-vacio">No hay integrantes registrados.</p>
+                    )}
+                </div>
+            )}
+
+            {perfil.rol === 'propietario' && (
+                <div className="perfil-seccion">
+                    <h3>Mis Vehículos</h3>
+
+                    {perfil.vehiculos?.length > 0 ? (
+                        <ul className="vehiculos-lista">
+                            {perfil.vehiculos.map((vehiculo) => (
+                                <li key={vehiculo.id || vehiculo.placa} className="vehiculo-item">
+                                    <div className="vehiculo-datos">
+                                        <strong>{vehiculo.placa}</strong>
+                                        <span>
+                                            {vehiculo.tipo || 'Vehículo'} · {vehiculo.color || 'Sin color'}
+                                        </span>
+                                    </div>
+                                    <span className={`vehiculo-estado vehiculo-estado--${vehiculo.estado_parqueadero || 'desactivado'}`}>
+                                        {ESTADOS_PARQUEADERO[vehiculo.estado_parqueadero] || 'Sin estado'}
+                                    </span>
+                                </li>
+                            ))}
+                        </ul>
+                    ) : (
+                        <p className="perfil-vacio">No hay vehículos registrados.</p>
                     )}
                 </div>
             )}

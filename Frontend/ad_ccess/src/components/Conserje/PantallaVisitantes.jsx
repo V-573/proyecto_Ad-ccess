@@ -8,7 +8,12 @@ import { etiquetaMotivo, claseMotivo } from '../../utils/motivosVisita';
 const PantallaVisitantes = () => {
     const [visitantes, setVisitantes] = useState([]);
     const [resultadosPropietarios, setResultadosPropietarios] = useState([]);
-    const [parqueadero, setParqueadero] = useState({ total: 0, ocupados: 0, disponibles: 0 });
+    const [parqueadero, setParqueadero] = useState({
+        total: 0,
+        ocupados: 0,
+        disponibles: 0,
+        cupos_no_residentes: 0,
+    });
 
     const {
         paginaActual,
@@ -142,6 +147,8 @@ const PantallaVisitantes = () => {
         ? Math.round((parqueadero.ocupados / parqueadero.total) * 100)
         : 0;
 
+    const cuposNoResidentes = parqueadero.cupos_no_residentes ?? parqueadero.disponibles;
+
     return (
         <div className="pantalla-visitantes-container">
 
@@ -231,11 +238,11 @@ const PantallaVisitantes = () => {
                             <label className="visitantes-checkbox">
                                 <input
                                     type="checkbox"
-                                    disabled={parqueadero.disponibles === 0}
+                                    disabled={cuposNoResidentes === 0}
                                     checked={nuevoVisitante.tiene_vehiculo}
                                     onChange={(e) => setNuevoVisitante({ ...nuevoVisitante, tiene_vehiculo: e.target.checked })}
                                 />
-                                ¿Trae Vehículo? {parqueadero.disponibles === 0 && <span style={{ color: '#f87171' }}>(Lleno)</span>}
+                                ¿Trae Vehículo? {cuposNoResidentes === 0 && <span style={{ color: '#f87171' }}>(Sin cupo para vehículos)</span>}
                             </label>
                             {nuevoVisitante.tiene_vehiculo && (
                                 <input
