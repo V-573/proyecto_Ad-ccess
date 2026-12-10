@@ -17,10 +17,13 @@
 - Motivos permitidos: `personal`, `trabajador`, `domicilio`, `mantenimiento`.
 - El formulario de entrada ofrece los cuatro motivos.
 - Un motivo fuera de la lista → `400 Motivo de visita inválido`.
-- Si `tiene_vehiculo = true`, valida cupo; sin cupo → `400`.
-- Placa se guarda en mayúsculas.
+- Si `tiene_vehiculo = true`, valida cupo; sin cupo para no residentes → `409`.
+- Un visitante con vehículo solo entra si `cupos_no_residentes > 0`.
+- Placa se guarda normalizada (mayúsculas, sin espacios).
 - `salida` setea `fecha_salida`; si ya salió o no existe → `404`.
-- Parqueadero: `total`, `ocupados`, `disponibles` (nunca negativo).
+- `salida` también setea `fecha_salida_vehiculo` si el vehículo seguía dentro.
+- El vehículo de un visitante puede salir antes que la visita mediante `POST /api/parqueadero/salida`; eso solo libera el cupo del vehículo.
+- Parqueadero: `total`, `ocupados`, `disponibles`, `reservados`, `cupos_no_residentes` (nunca negativos).
 - Historial y listas activas ordenan por `fecha_entrada DESC`.
 - `lista-gestion`: solo `fecha_salida IS NULL`.
 - `activos` devuelve `id`, `nombre_visitante`, `identificacion`, `fecha_entrada`, `placa_vehiculo`.

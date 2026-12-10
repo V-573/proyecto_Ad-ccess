@@ -1,19 +1,5 @@
 import pool from '../config/db.js';
 
-export const findCapacidadParqueadero = async (client = pool) => {
-    const { rows } = await client.query(
-        'SELECT parqueaderos_totales FROM unidades_residenciales LIMIT 1'
-    );
-    return rows[0];
-};
-
-export const contarVehiculosOcupados = async (client = pool) => {
-    const { rows } = await client.query(
-        'SELECT COUNT(*)::int AS count FROM registros_acceso WHERE tiene_vehiculo = TRUE AND fecha_salida IS NULL'
-    );
-    return rows[0].count;
-};
-
 export const insertarEntrada = async (datos, client = pool) => {
     const {
         nombre_visitante,
@@ -46,7 +32,11 @@ export const insertarEntrada = async (datos, client = pool) => {
 
 export const actualizarSalida = async (registroId, client = pool) => {
     const { rows } = await client.query(
-        'UPDATE registros_acceso SET fecha_salida = CURRENT_TIMESTAMP WHERE id = $1 AND fecha_salida IS NULL RETURNING *',
+        `UPDATE registros_acceso
+         SET fecha_salida = CURRENT_TIMESTAMP,
+             fecha_salida_vehiculo = COALESCE(fecha_salida_vehiculo, CURRENT_TIMESTAMP)
+         WHERE id = $1 AND fecha_salida IS NULL
+         RETURNING *`,
         [registroId]
     );
     return rows[0];
