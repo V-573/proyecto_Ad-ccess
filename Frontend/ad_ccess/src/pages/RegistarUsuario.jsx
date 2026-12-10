@@ -85,7 +85,7 @@ const RegistrarUsuario = () => {
 
     // --- ESTADOS PROPIETARIO: VEHÍCULOS ---
     const [vehiculos, setVehiculos] = useState([]);
-    const [nuevoVehiculo, setNuevoVehiculo] = useState({ placa: '', tipo: '', color: '' });
+    const [nuevoVehiculo, setNuevoVehiculo] = useState({ placa: '', tipo: 'carro', color: '' });
 
 
 useEffect(() => {
@@ -154,7 +154,7 @@ useEffect(() => {
     const agregarVehiculo = () => {
         if (!nuevoVehiculo.placa) return;
         setVehiculos([...vehiculos, nuevoVehiculo]);
-        setNuevoVehiculo({ placa: '', tipo: '', color: '' });
+        setNuevoVehiculo({ placa: '', tipo: 'carro', color: '' });
     };
 
 
@@ -353,7 +353,10 @@ const handleSubmit = async (e) => {
 
 
                                             <input type="text" placeholder="Placa" className="input" value={nuevoVehiculo.placa} onChange={(e) => setNuevoVehiculo({ ...nuevoVehiculo, placa: e.target.value })} />
-                                            <input type="text" placeholder="Tipo" className="input" value={nuevoVehiculo.tipo} onChange={(e) => setNuevoVehiculo({ ...nuevoVehiculo, tipo: e.target.value })} />
+                                            <select className="input" value={nuevoVehiculo.tipo} onChange={(e) => setNuevoVehiculo({ ...nuevoVehiculo, tipo: e.target.value })}>
+                                                <option value="carro">Carro</option>
+                                                <option value="moto">Moto</option>
+                                            </select>
                                             <input type="text" placeholder="Color" className="input" value={nuevoVehiculo.color} onChange={(e) => setNuevoVehiculo({ ...nuevoVehiculo, color: e.target.value })} />
                                         </div>
                                         <button type="button" className="btn btn--secondary-vehiculo" onClick={agregarVehiculo}>+ Añadir a la lista</button>

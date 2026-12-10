@@ -104,7 +104,7 @@ const Perfil = () => {
                                     <div className="vehiculo-datos">
                                         <strong>{vehiculo.placa}</strong>
                                         <span>
-                                            {vehiculo.tipo || 'Vehículo'} · {vehiculo.color || 'Sin color'}
+                                            {vehiculo.tipo === 'moto' ? 'Moto' : 'Carro'} · {vehiculo.color || 'Sin color'}
                                         </span>
                                     </div>
                                     <span className={`vehiculo-estado vehiculo-estado--${vehiculo.estado_parqueadero || 'desactivado'}`}>

@@ -8,10 +8,26 @@ export const findFirst = async (client = pool) => {
 };
 
 export const create = async (datos, client = pool) => {
-    const { nombre, num_casas, parqueaderos_totales, admin_id } = datos;
+    const {
+        nombre,
+        num_casas,
+        parqueaderos_carros,
+        parqueaderos_motos,
+        parqueaderos_totales,
+        admin_id,
+    } = datos;
 
     await client.query(
-        'INSERT INTO unidades_residenciales (nombre, num_casas, parqueaderos_totales, admin_id) VALUES ($1, $2, $3, $4)',
-        [nombre, num_casas, parqueaderos_totales, admin_id]
+        `INSERT INTO unidades_residenciales
+        (nombre, num_casas, parqueaderos_totales, parqueaderos_carros, parqueaderos_motos, admin_id)
+        VALUES ($1, $2, $3, $4, $5, $6)`,
+        [
+            nombre,
+            num_casas,
+            parqueaderos_totales,
+            parqueaderos_carros,
+            parqueaderos_motos,
+            admin_id,
+        ]
     );
 };

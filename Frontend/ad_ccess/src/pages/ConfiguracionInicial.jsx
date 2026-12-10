@@ -13,7 +13,8 @@ const ConfiguracionInicial = () => {
         telefono:'',
         unidad_nombre: '',
         num_casas: '',
-        parqueaderos: '',
+        parqueaderos_carros: '',
+        parqueaderos_motos: '',
         password: '',
         confirmPassword: ''
     });
@@ -103,8 +104,9 @@ const ConfiguracionInicial = () => {
                             <h3 className="titulo-seccion">Datos del Conjunto</h3>
                             <input type="text" name="unidad_nombre" placeholder="Nombre de la Unidad" className="input" onChange={handleChange} required />
                             <div className="input-group-row">
-                                <input type="number" name="num_casas" placeholder="Casas" className="input" onChange={handleChange} required />
-                                <input type="number" name="parqueaderos" placeholder="Parqueaderos" className="input" onChange={handleChange} required />
+                                <input type="number" name="num_casas" min="0" placeholder="Casas" className="input" onChange={handleChange} required />
+                                <input type="number" name="parqueaderos_carros" min="0" placeholder="Parqueaderos carros" className="input" onChange={handleChange} required />
+                                <input type="number" name="parqueaderos_motos" min="0" placeholder="Parqueaderos motos (opcional)" className="input" onChange={handleChange} />
                             </div>
                         </section>
 

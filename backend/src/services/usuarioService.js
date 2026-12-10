@@ -5,7 +5,7 @@ import * as VehiculoRepository from '../repositories/vehiculoRepository.js';
 import * as UnidadRepository from '../repositories/unidadRepository.js';
 import { withTransaction } from '../utils/transaction.js';
 import { normalizarPlaca } from '../utils/placa.js';
-import { estadoParqueaderoVehiculo } from '../utils/parqueadero.js';
+import { estadoParqueaderoVehiculo, normalizarTipoVehiculo } from '../utils/parqueadero.js';
 import { AppError } from '../errors/AppError.js';
 
 export const RELACIONES_FAMILIARES_PERMITIDAS = [
@@ -146,8 +146,41 @@ export const completarConfiguracion = async (datos, archivos, adminId) => {
         unidad_nombre,
         num_casas,
         parqueaderos,
+        parqueaderos_carros,
+        parqueaderos_motos,
         password,
     } = datos;
+
+    const parsearCupo = (valor, nombre) => {
+        if (valor === undefined || valor === null || valor === '') return 0;
+
+        const numero = Number(valor);
+
+        if (!Number.isInteger(numero) || numero < 0) {
+            throw new AppError(
+                'PARQUEADEROS_INVALIDOS',
+                400,
+                `Los parqueaderos de ${nombre} deben ser un número entero mayor o igual a 0.`
+            );
+        }
+
+        return numero;
+    };
+
+    // Compatibilidad: si llega el campo antiguo, se interpreta como carros.
+    const carros = parsearCupo(
+        parqueaderos_carros !== undefined ? parqueaderos_carros : parqueaderos,
+        'carros'
+    );
+    const motos = parsearCupo(parqueaderos_motos, 'motos');
+
+    if (carros + motos <= 0) {
+        throw new AppError(
+            'PARQUEADEROS_INVALIDOS',
+            400,
+            'Debe configurar al menos un parqueadero de carros o motos.'
+        );
+    }
 
     const fotoPath = archivos?.['foto'] ? `/uploads/${archivos['foto'][0].filename}` : null;
     const hashedPassword = await AuthService.encriptarPassword(password);
@@ -165,7 +198,9 @@ export const completarConfiguracion = async (datos, archivos, adminId) => {
         await UnidadRepository.create({
             nombre: unidad_nombre,
             num_casas,
-            parqueaderos_totales: parqueaderos,
+            parqueaderos_carros: carros,
+            parqueaderos_motos: motos,
+            parqueaderos_totales: carros + motos,
             admin_id: adminId,
         }, client);
     });
@@ -320,14 +355,14 @@ export const gestionarVehiculos = async (client, usuarioId, vehiculosData, esEdi
                 id: v.id,
                 usuario_id: usuarioId,
                 placa,
-                tipo: v.tipo,
+                tipo: normalizarTipoVehiculo(v.tipo),
                 color: v.color,
             }, client);
         } else {
             await VehiculoRepository.create({
                 usuario_id: usuarioId,
                 placa,
-                tipo: v.tipo,
+                tipo: normalizarTipoVehiculo(v.tipo),
                 color: v.color,
             }, client);
         }

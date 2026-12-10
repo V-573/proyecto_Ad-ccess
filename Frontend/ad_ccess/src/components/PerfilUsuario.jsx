@@ -135,7 +135,7 @@ const PerfilUsuario = () => {
                     <li key={v.id || v.placa} className="vehiculo-item">
                       <div className="vehiculo-datos">
                         <strong><i className="ph ph-car"></i> {v.placa}</strong>
-                        <span>{v.tipo} ({v.color})</span>
+                        <span>{v.tipo === 'moto' ? 'Moto' : 'Carro'} ({v.color})</span>
                       </div>
                       <span className={`vehiculo-estado vehiculo-estado--${v.estado_parqueadero || 'desactivado'}`}>
                         {ETIQUETAS_PARQUEADERO[v.estado_parqueadero] || 'Sin estado'}
