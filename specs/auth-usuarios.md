@@ -25,6 +25,9 @@ Login, configuración inicial y CRUD de usuarios con roles.
 - La relación de cada familiar debe pertenecer a la lista permitida.
 - `configuracion-inicial` solo tiene sentido si aún no existe una unidad residencial.
 - El detalle de usuario incluye `familiares` y `vehiculos` (vacíos si no es propietario).
+- Cada vehículo incluye `parqueadero_activo`, `dias_parqueadero`, `habilitado_hoy` y `estado_parqueadero`.
+- `estado_parqueadero`: `habilitado`, `siempre`, `fuera_turno` o `desactivado`.
+- Las placas se guardan normalizadas y no pueden repetirse entre usuarios.
 
 ## Baja lógica
 - `DELETE /usuario/:id` no borra la fila: marca `activo = false` y `fecha_baja`.
@@ -47,6 +50,8 @@ Login, configuración inicial y CRUD de usuarios con roles.
 | Correo inexistente en login | 400 | `El correo no existe` |
 | Password incorrecto | 400 | `Contraseña incorrecta` |
 | Casa/apartamento duplicado | 400 | `La casa o apartamento ya está registrada` |
+| Placa duplicada | 409 | `La placa ya está registrada` |
+| Placa vacía | 400 | `La placa del vehículo es obligatoria` |
 | Relación familiar inválida | 400 | `Selecciona una relación válida para cada familiar` |
 | Usuario inexistente o ya inactivo | 404 | `Usuario no encontrado` |
 | Login de usuario inactivo | 403 | `Usuario desactivado` |
@@ -66,3 +71,5 @@ Login, configuración inicial y CRUD de usuarios con roles.
 - Un usuario autenticado solo puede consultar su propio detalle.
 - Al desactivar un usuario con visitas o minuta, el historial sigue visible.
 - El administrador inicial y el último admin activo no pueden desactivarse.
+- El propietario ve en su perfil sus vehículos y el estado de parqueadero.
+- Un vehículo desactivado o fuera de turno no puede ingresar al parqueadero.

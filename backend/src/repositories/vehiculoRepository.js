@@ -1,11 +1,35 @@
 import pool from '../config/db.js';
+import { normalizarPlaca } from '../utils/placa.js';
 
 export const findByUsuarioId = async (usuarioId, client = pool) => {
-    const { rows } = await client.query(
-        'SELECT * FROM vehiculos WHERE usuario_id = $1',
-        [usuarioId]
-    );
+    const { rows } = await client.query(`
+        SELECT
+            v.*,
+            COALESCE(
+                array_agg(d.dia_semana ORDER BY d.dia_semana)
+                    FILTER (WHERE d.dia_semana IS NOT NULL),
+                '{}'
+            ) AS dias_parqueadero
+        FROM vehiculos v
+        LEFT JOIN vehiculo_dias_parqueadero d ON d.vehiculo_id = v.id
+        WHERE v.usuario_id = $1
+        GROUP BY v.id
+        ORDER BY v.id
+    `, [usuarioId]);
     return rows;
+};
+
+export const existsByPlaca = async (placa, excludeId = null, client = pool) => {
+    const query = excludeId
+        ? `SELECT id FROM vehiculos
+           WHERE regexp_replace(upper(btrim(placa)), '[[:space:]]', '', 'g') = $1
+             AND id <> $2`
+        : `SELECT id FROM vehiculos
+           WHERE regexp_replace(upper(btrim(placa)), '[[:space:]]', '', 'g') = $1`;
+    const values = excludeId ? [placa, excludeId] : [placa];
+
+    const { rows } = await client.query(query, values);
+    return rows.length > 0;
 };
 
 export const create = async (datos, client = pool) => {
@@ -13,7 +37,7 @@ export const create = async (datos, client = pool) => {
 
     await client.query(
         'INSERT INTO vehiculos (usuario_id, placa, tipo, color) VALUES ($1, $2, $3, $4)',
-        [usuario_id, placa, tipo, color]
+        [usuario_id, normalizarPlaca(placa), tipo, color]
     );
 };
 
@@ -22,7 +46,7 @@ export const update = async (datos, client = pool) => {
 
     await client.query(
         'UPDATE vehiculos SET placa = $1, tipo = $2, color = $3 WHERE id = $4 AND usuario_id = $5',
-        [placa, tipo, color, id, usuario_id]
+        [normalizarPlaca(placa), tipo, color, id, usuario_id]
     );
 };
 

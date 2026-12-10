@@ -4,6 +4,8 @@ import * as FamiliarRepository from '../repositories/familiarRepository.js';
 import * as VehiculoRepository from '../repositories/vehiculoRepository.js';
 import * as UnidadRepository from '../repositories/unidadRepository.js';
 import { withTransaction } from '../utils/transaction.js';
+import { normalizarPlaca } from '../utils/placa.js';
+import { estadoParqueaderoVehiculo } from '../utils/parqueadero.js';
 import { AppError } from '../errors/AppError.js';
 
 export const RELACIONES_FAMILIARES_PERMITIDAS = [
@@ -81,7 +83,11 @@ export const obtenerPorIdCompleto = async (id) => {
 
     if (usuario.rol === 'propietario') {
         familiares = await FamiliarRepository.findByUsuarioId(id);
-        vehiculos = await VehiculoRepository.findByUsuarioId(id);
+        vehiculos = (await VehiculoRepository.findByUsuarioId(id)).map((vehiculo) => ({
+            ...vehiculo,
+            dias_parqueadero: (vehiculo.dias_parqueadero || []).map(Number),
+            ...estadoParqueaderoVehiculo(vehiculo),
+        }));
     }
 
     return { ...usuario, familiares, vehiculos };
@@ -284,19 +290,43 @@ export const gestionarVehiculos = async (client, usuarioId, vehiculosData, esEdi
         }
     }
 
+    const placasEnviadas = new Set();
+
     for (let v of autos) {
+        const placa = normalizarPlaca(v.placa);
+
+        if (!placa) {
+            throw new AppError('PLACA_REQUERIDA', 400, 'La placa del vehículo es obligatoria');
+        }
+
+        if (placasEnviadas.has(placa)) {
+            throw new AppError('PLACA_DUPLICADA', 409, 'La placa está repetida en el formulario');
+        }
+
+        placasEnviadas.add(placa);
+
+        const existePlaca = await VehiculoRepository.existsByPlaca(
+            placa,
+            v.id ? parseInt(v.id) : null,
+            client
+        );
+
+        if (existePlaca) {
+            throw new AppError('PLACA_DUPLICADA', 409, 'La placa ya está registrada');
+        }
+
         if (esEdicion && v.id) {
             await VehiculoRepository.update({
                 id: v.id,
                 usuario_id: usuarioId,
-                placa: v.placa,
+                placa,
                 tipo: v.tipo,
                 color: v.color,
             }, client);
         } else {
             await VehiculoRepository.create({
                 usuario_id: usuarioId,
-                placa: v.placa,
+                placa,
                 tipo: v.tipo,
                 color: v.color,
             }, client);
