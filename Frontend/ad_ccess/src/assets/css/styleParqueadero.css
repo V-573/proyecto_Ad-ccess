@@ -59,7 +59,7 @@
 
 .parqueadero-widgets {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
     gap: 1.2rem;
 }
 
@@ -117,6 +117,37 @@
 
 .parqueadero-card--ancha {
     width: 100%;
+}
+
+.parqueadero-capacidad {
+    width: 100%;
+}
+
+.parqueadero-capacidad-form {
+    display: flex;
+    align-items: flex-end;
+    gap: 1.2rem;
+    flex-wrap: wrap;
+}
+
+.parqueadero-capacidad-campo {
+    flex: 1;
+    min-width: 160px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.parqueadero-capacidad-campo label {
+    color: var(--text-muted);
+    font-size: 1.2rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.parqueadero-capacidad-form .parqueadero-btn-primario {
+    margin-top: 0;
+    padding: 1rem 1.6rem;
 }
 
 .parqueadero-card h3 {

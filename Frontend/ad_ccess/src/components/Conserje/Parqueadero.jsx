@@ -26,6 +26,19 @@ const ETIQUETAS_ESTADO = {
     desactivado: 'Desactivado por administración',
 };
 
+const ETIQUETAS_TIPO = {
+    carro: 'Carro',
+    moto: 'Moto',
+};
+
+const ESTADO_TIPO_INICIAL = {
+    total: 0,
+    ocupados: 0,
+    disponibles: 0,
+    reservados: 0,
+    cupos_no_residentes: 0,
+};
+
 const ESTADO_INICIAL = {
     total: 0,
     ocupados: 0,
@@ -37,6 +50,10 @@ const ESTADO_INICIAL = {
     visitantes_dentro: 0,
     cupos_no_residentes: 0,
     sobrecupo: false,
+    tipos: {
+        carro: { ...ESTADO_TIPO_INICIAL },
+        moto: { ...ESTADO_TIPO_INICIAL },
+    },
 };
 
 const normalizarPlaca = (placa) => (placa || '').toUpperCase().replace(/\s+/g, '').trim();
@@ -60,11 +77,13 @@ const Parqueadero = () => {
     const [aviso, setAviso] = useState(null);
 
     const [placa, setPlaca] = useState('');
+    const [tipoVehiculo, setTipoVehiculo] = useState('carro');
     const [observaciones, setObservaciones] = useState('');
     const [propietario, setPropietario] = useState(null);
     const [busquedaPropietario, setBusquedaPropietario] = useState('');
     const [resultadosPropietarios, setResultadosPropietarios] = useState([]);
     const [busquedaVehiculos, setBusquedaVehiculos] = useState('');
+    const [capacidad, setCapacidad] = useState({ carros: '', motos: '' });
 
     const pagMovimientos = usePaginacion(movimientos);
     const pagHistorial = usePaginacion(historial);
@@ -117,6 +136,13 @@ const Parqueadero = () => {
         }
     }, [tab, cargarHistorial]);
 
+    useEffect(() => {
+        setCapacidad({
+            carros: estado.tipos.carro.total,
+            motos: estado.tipos.moto.total,
+        });
+    }, [estado.tipos.carro.total, estado.tipos.moto.total]);
+
     const placaNormalizada = normalizarPlaca(placa);
 
     const vehiculoDetectado = useMemo(
@@ -132,6 +158,7 @@ const Parqueadero = () => {
 
         return vehiculos.filter((v) => (
             v.placa?.toLowerCase().includes(termino)
+            || ETIQUETAS_TIPO[v.tipo]?.toLowerCase().includes(termino)
             || v.propietario_nombre?.toLowerCase().includes(termino)
             || String(v.casa_apto || '').toLowerCase().includes(termino)
         ));
@@ -167,6 +194,7 @@ const Parqueadero = () => {
 
     const limpiarFormulario = () => {
         setPlaca('');
+        setTipoVehiculo('carro');
         setObservaciones('');
         setPropietario(null);
         setBusquedaPropietario('');
@@ -186,8 +214,13 @@ const Parqueadero = () => {
             return;
         }
 
-        if (!vehiculoDetectado && estado.cupos_no_residentes <= 0) {
-            mostrarAviso('error', 'No hay cupos disponibles para vehículos no residentes.');
+        const cupoTipo = estado.tipos?.[tipoVehiculo]?.cupos_no_residentes ?? 0;
+
+        if (!vehiculoDetectado && cupoTipo <= 0) {
+            mostrarAviso(
+                'error',
+                `No hay cupos disponibles para ${ETIQUETAS_TIPO[tipoVehiculo]?.toLowerCase() === 'moto' ? 'motos' : 'carros'} no residentes.`
+            );
             return;
         }
 
@@ -200,6 +233,7 @@ const Parqueadero = () => {
 
             if (!vehiculoDetectado) {
                 cuerpo.usuario_id = propietario.id;
+                cuerpo.tipo_vehiculo = tipoVehiculo;
             }
 
             const { data } = await clienteAxios.post('/parqueadero/entrada', cuerpo, {
@@ -212,6 +246,26 @@ const Parqueadero = () => {
             await cargarDatos();
         } catch (error) {
             mostrarAviso('error', error.response?.data?.error || 'No se pudo registrar la entrada.');
+        } finally {
+            setGuardando(false);
+        }
+    };
+
+    const actualizarCapacidad = async (event) => {
+        event.preventDefault();
+
+        try {
+            setGuardando(true);
+            const { data } = await clienteAxios.patch('/parqueadero/capacidad', {
+                parqueaderos_carros: capacidad.carros,
+                parqueaderos_motos: capacidad.motos,
+            }, { headers: cabeceras() });
+
+            setEstado(data.estado);
+            mostrarAviso('exito', 'Capacidad del parqueadero actualizada.');
+            await cargarDatos();
+        } catch (error) {
+            mostrarAviso('error', error.response?.data?.error || 'No se pudo actualizar la capacidad.');
         } finally {
             setGuardando(false);
         }
@@ -329,12 +383,56 @@ const Parqueadero = () => {
                     <span>Cupos no residentes</span>
                     <strong>{estado.cupos_no_residentes}</strong>
                 </div>
+                <div className="parqueadero-widget parqueadero-widget--externo">
+                    <span>Carros no residentes</span>
+                    <strong>{estado.tipos.carro.cupos_no_residentes}</strong>
+                </div>
+                {estado.tipos.moto.total > 0 && (
+                    <div className="parqueadero-widget parqueadero-widget--externo">
+                        <span>Motos no residentes</span>
+                        <strong>{estado.tipos.moto.cupos_no_residentes}</strong>
+                    </div>
+                )}
             </div>
 
             {estado.sobrecupo && (
                 <div className="parqueadero-aviso parqueadero-aviso--error">
                     Hay más vehículos activos que parqueaderos. Revisa la rotación.
                 </div>
+            )}
+
+            {esAdmin && (
+                <section className="parqueadero-card parqueadero-capacidad">
+                    <h3>Capacidad del parqueadero</h3>
+                    <form className="parqueadero-capacidad-form" onSubmit={actualizarCapacidad}>
+                        <div className="parqueadero-capacidad-campo">
+                            <label htmlFor="capacidad-carros">Carros</label>
+                            <input
+                                id="capacidad-carros"
+                                type="number"
+                                min="0"
+                                className="parqueadero-input"
+                                value={capacidad.carros}
+                                onChange={(e) => setCapacidad({ ...capacidad, carros: e.target.value })}
+                                required
+                            />
+                        </div>
+                        <div className="parqueadero-capacidad-campo">
+                            <label htmlFor="capacidad-motos">Motos (opcional)</label>
+                            <input
+                                id="capacidad-motos"
+                                type="number"
+                                min="0"
+                                className="parqueadero-input"
+                                value={capacidad.motos}
+                                onChange={(e) => setCapacidad({ ...capacidad, motos: e.target.value })}
+                            />
+                        </div>
+                        <button type="submit" className="parqueadero-btn-primario" disabled={guardando}>
+                            Guardar capacidad
+                        </button>
+                    </form>
+                </section>
             )}
 
             <div className="parqueadero-grid">
@@ -368,6 +466,18 @@ const Parqueadero = () => {
                                 <p className="parqueadero-nota">
                                     Placa no registrada. Se ingresará como vehículo externo y requiere un propietario activo.
                                 </p>
+                                <label htmlFor="parqueadero-tipo">Tipo de vehículo</label>
+                                <select
+                                    id="parqueadero-tipo"
+                                    className="parqueadero-input"
+                                    value={tipoVehiculo}
+                                    onChange={(e) => setTipoVehiculo(e.target.value)}
+                                >
+                                    <option value="carro">Carro</option>
+                                    {estado.tipos.moto.total > 0 && (
+                                        <option value="moto">Moto</option>
+                                    )}
+                                </select>
                                 <label htmlFor="parqueadero-propietario">Apartamento o propietario</label>
                                 <input
                                     id="parqueadero-propietario"
@@ -420,7 +530,7 @@ const Parqueadero = () => {
                         <button
                             type="submit"
                             className="parqueadero-btn-primario"
-                            disabled={guardando || (!vehiculoDetectado && estado.cupos_no_residentes <= 0 && esExterno)}
+                            disabled={guardando || (esExterno && (estado.tipos?.[tipoVehiculo]?.cupos_no_residentes ?? 0) <= 0)}
                         >
                             Registrar entrada
                         </button>
@@ -434,6 +544,7 @@ const Parqueadero = () => {
                             <thead>
                                 <tr>
                                     <th>Placa</th>
+                                    <th>Tipo</th>
                                     <th>Origen</th>
                                     <th>Propietario / Casa</th>
                                     <th>Entrada</th>
@@ -445,6 +556,7 @@ const Parqueadero = () => {
                                     pagMovimientos.datosPagina.map((m) => (
                                         <tr key={`${m.origen}-${m.id}`}>
                                             <td><strong>{m.placa}</strong></td>
+                                            <td>{ETIQUETAS_TIPO[m.tipo_vehiculo] || m.tipo_vehiculo || '—'}</td>
                                             <td>
                                                 <span className={`parqueadero-origen parqueadero-origen--${m.origen}`}>
                                                     {ETIQUETAS_ORIGEN[m.origen] || m.origen}
@@ -469,7 +581,7 @@ const Parqueadero = () => {
                                     ))
                                 ) : (
                                     <tr>
-                                        <td colSpan="5" className="parqueadero-vacio">
+                                        <td colSpan="6" className="parqueadero-vacio">
                                             No hay vehículos dentro en este momento.
                                         </td>
                                     </tr>
@@ -528,6 +640,7 @@ const Parqueadero = () => {
                                 <thead>
                                     <tr>
                                         <th>Placa</th>
+                                        <th>Tipo</th>
                                         <th>Propietario</th>
                                         <th>Casa</th>
                                         <th>Estado</th>
@@ -540,6 +653,7 @@ const Parqueadero = () => {
                                         pagVehiculos.datosPagina.map((v) => (
                                             <tr key={v.id}>
                                                 <td><strong>{v.placa}</strong></td>
+                                                <td>{ETIQUETAS_TIPO[v.tipo] || v.tipo || '—'}</td>
                                                 <td>{v.propietario_nombre}</td>
                                                 <td>{v.casa_apto || '—'}</td>
                                                 <td>
@@ -594,7 +708,7 @@ const Parqueadero = () => {
                                         ))
                                     ) : (
                                         <tr>
-                                            <td colSpan={esAdmin ? 6 : 5} className="parqueadero-vacio">
+                                            <td colSpan={esAdmin ? 7 : 6} className="parqueadero-vacio">
                                                 No hay vehículos que coincidan con el filtro.
                                             </td>
                                         </tr>
@@ -623,6 +737,7 @@ const Parqueadero = () => {
                                 <thead>
                                     <tr>
                                         <th>Placa</th>
+                                        <th>Tipo</th>
                                         <th>Origen</th>
                                         <th>Propietario / Casa</th>
                                         <th>Entrada</th>
@@ -634,6 +749,7 @@ const Parqueadero = () => {
                                         pagHistorial.datosPagina.map((m) => (
                                             <tr key={`${m.origen}-${m.id}`}>
                                                 <td><strong>{m.placa}</strong></td>
+                                                <td>{ETIQUETAS_TIPO[m.tipo_vehiculo] || m.tipo_vehiculo || '—'}</td>
                                                 <td>
                                                     <span className={`parqueadero-origen parqueadero-origen--${m.origen}`}>
                                                         {ETIQUETAS_ORIGEN[m.origen] || m.origen}
@@ -649,7 +765,7 @@ const Parqueadero = () => {
                                         ))
                                     ) : (
                                         <tr>
-                                            <td colSpan="5" className="parqueadero-vacio">
+                                            <td colSpan="6" className="parqueadero-vacio">
                                                 No hay movimientos en el historial.
                                             </td>
                                         </tr>

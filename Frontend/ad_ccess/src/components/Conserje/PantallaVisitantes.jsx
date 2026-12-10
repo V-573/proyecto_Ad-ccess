@@ -13,6 +13,10 @@ const PantallaVisitantes = () => {
         ocupados: 0,
         disponibles: 0,
         cupos_no_residentes: 0,
+        tipos: {
+            carro: { total: 0, cupos_no_residentes: 0 },
+            moto: { total: 0, cupos_no_residentes: 0 },
+        },
     });
 
     const {
@@ -37,7 +41,8 @@ const PantallaVisitantes = () => {
         observaciones: '',
         nombrePropietario: '',
         tiene_vehiculo: false,
-        placa_vehiculo: ''
+        placa_vehiculo: '',
+        tipo_vehiculo: 'carro',
     });
 
     const token = localStorage.getItem('token');
@@ -90,7 +95,8 @@ const PantallaVisitantes = () => {
             motivo: nuevoVisitante.motivo,
             observaciones: nuevoVisitante.observaciones,
             tiene_vehiculo: nuevoVisitante.tiene_vehiculo,
-            placa_vehiculo: nuevoVisitante.tiene_vehiculo ? nuevoVisitante.placa_vehiculo : null
+            placa_vehiculo: nuevoVisitante.tiene_vehiculo ? nuevoVisitante.placa_vehiculo : null,
+            tipo_vehiculo: nuevoVisitante.tiene_vehiculo ? nuevoVisitante.tipo_vehiculo : null,
         };
 
         try {
@@ -101,7 +107,7 @@ const PantallaVisitantes = () => {
             alert("Entrada registrada con éxito");
 
             // Limpiar formulario
-            setNuevoVisitante({ nombre: '', identificacion: '', usuario_visitado_id: '', motivo: 'personal', observaciones: '', nombrePropietario: '', tiene_vehiculo: false, placa_vehiculo: '' });
+            setNuevoVisitante({ nombre: '', identificacion: '', usuario_visitado_id: '', motivo: 'personal', observaciones: '', nombrePropietario: '', tiene_vehiculo: false, placa_vehiculo: '', tipo_vehiculo: 'carro' });
             reiniciar(); // El nuevo registro aparece primero en la lista
             cargarVisitantesActivos();
             actualizarCupos();
@@ -148,6 +154,12 @@ const PantallaVisitantes = () => {
         : 0;
 
     const cuposNoResidentes = parqueadero.cupos_no_residentes ?? parqueadero.disponibles;
+    const cuposCarros = parqueadero.tipos?.carro?.cupos_no_residentes ?? cuposNoResidentes;
+    const cuposMotos = parqueadero.tipos?.moto?.cupos_no_residentes ?? 0;
+    const hayMotos = (parqueadero.tipos?.moto?.total ?? 0) > 0;
+    const cuposTotales = cuposCarros + (hayMotos ? cuposMotos : 0);
+    const cuposDelTipo = nuevoVisitante.tipo_vehiculo === 'moto' ? cuposMotos : cuposCarros;
+    const sinCupoVehiculo = cuposTotales <= 0;
 
     return (
         <div className="pantalla-visitantes-container">
@@ -159,10 +171,18 @@ const PantallaVisitantes = () => {
                     <h2 className="parqueadero-valor">
                         <i
                             className="ph-bold ph-car"
-                            style={{ color: parqueadero.disponibles > 0 ? '#10b981' : '#ef4444' }}
+                            style={{ color: cuposTotales > 0 ? '#10b981' : '#ef4444' }}
                         ></i>
-                        {parqueadero.disponibles} Cupos Disponibles
-                        <span className="parqueadero-total">de {parqueadero.total}</span>
+                        {hayMotos ? (
+                            <>
+                                {cuposCarros} carros · {cuposMotos} motos
+                            </>
+                        ) : (
+                            <>
+                                {cuposCarros} Cupos Disponibles
+                            </>
+                        )}
+                        <span className="parqueadero-total">no residentes · total {parqueadero.total}</span>
                     </h2>
                 </div>
                 <div className="parqueadero-ocupacion">
@@ -238,21 +258,36 @@ const PantallaVisitantes = () => {
                             <label className="visitantes-checkbox">
                                 <input
                                     type="checkbox"
-                                    disabled={cuposNoResidentes === 0}
+                                    disabled={sinCupoVehiculo}
                                     checked={nuevoVisitante.tiene_vehiculo}
                                     onChange={(e) => setNuevoVisitante({ ...nuevoVisitante, tiene_vehiculo: e.target.checked })}
                                 />
-                                ¿Trae Vehículo? {cuposNoResidentes === 0 && <span style={{ color: '#f87171' }}>(Sin cupo para vehículos)</span>}
+                                ¿Trae Vehículo? {sinCupoVehiculo && <span style={{ color: '#f87171' }}>(Sin cupo para vehículos)</span>}
                             </label>
                             {nuevoVisitante.tiene_vehiculo && (
-                                <input
-                                    type="text"
-                                    className="visitantes-input visitantes-placa"
-                                    placeholder="PLACA"
-                                    value={nuevoVisitante.placa_vehiculo}
-                                    onChange={e => setNuevoVisitante({ ...nuevoVisitante, placa_vehiculo: e.target.value.toUpperCase() })}
-                                    required
-                                />
+                                <>
+                                    <select
+                                        className="visitantes-input"
+                                        value={nuevoVisitante.tipo_vehiculo}
+                                        onChange={e => setNuevoVisitante({ ...nuevoVisitante, tipo_vehiculo: e.target.value })}
+                                    >
+                                        <option value="carro">Carro</option>
+                                        {hayMotos && <option value="moto">Moto</option>}
+                                    </select>
+                                    <input
+                                        type="text"
+                                        className="visitantes-input visitantes-placa"
+                                        placeholder="PLACA"
+                                        value={nuevoVisitante.placa_vehiculo}
+                                        onChange={e => setNuevoVisitante({ ...nuevoVisitante, placa_vehiculo: e.target.value.toUpperCase() })}
+                                        required
+                                    />
+                                    {cuposDelTipo <= 0 && (
+                                        <span style={{ color: '#f87171', fontSize: '1.2rem' }}>
+                                            No hay cupo para {nuevoVisitante.tipo_vehiculo === 'moto' ? 'motos' : 'carros'}.
+                                        </span>
+                                    )}
+                                </>
                             )}
                         </div>
 
@@ -294,9 +329,16 @@ const PantallaVisitantes = () => {
                                                 <div className="visitantes-sub">{v.visitado_nombre}</div>
                                             </td>
                                             <td>
-                                                {v.tiene_vehiculo
-                                                    ? <span className="visitantes-placa-tag">{v.placa_vehiculo}</span>
-                                                    : '—'}
+                                                {v.tiene_vehiculo ? (
+                                                    <>
+                                                        <span className="visitantes-placa-tag">{v.placa_vehiculo}</span>
+                                                        {v.tipo_vehiculo && (
+                                                            <div className="visitantes-sub">
+                                                                {v.tipo_vehiculo === 'moto' ? 'Moto' : 'Carro'}
+                                                            </div>
+                                                        )}
+                                                    </>
+                                                ) : '—'}
                                             </td>
                                             <td style={{ textAlign: 'center' }}>
                                                 <button
