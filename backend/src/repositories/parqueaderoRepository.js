@@ -1,0 +1,334 @@
+import pool from '../config/db.js';
+
+const PLACA_NORMALIZADA = "regexp_replace(upper(btrim(placa)), '[[:space:]]', '', 'g')";
+
+const SQL_HABILITADO_HOY = `
+    (v.parqueadero_activo AND (
+        NOT EXISTS (
+            SELECT 1 FROM vehiculo_dias_parqueadero d WHERE d.vehiculo_id = v.id
+        )
+        OR EXISTS (
+            SELECT 1 FROM vehiculo_dias_parqueadero d
+            WHERE d.vehiculo_id = v.id
+              AND d.dia_semana = EXTRACT(ISODOW FROM CURRENT_DATE)::int
+        )
+    ))
+`;
+
+export const findUnidadForUpdate = async (client) => {
+    const { rows } = await client.query(
+        'SELECT id, parqueaderos_totales FROM unidades_residenciales LIMIT 1 FOR UPDATE'
+    );
+    return rows[0];
+};
+
+export const findUnidad = async (client = pool) => {
+    const { rows } = await client.query(
+        'SELECT id, parqueaderos_totales FROM unidades_residenciales LIMIT 1'
+    );
+    return rows[0];
+};
+
+export const contarResidentesDentro = async (client = pool) => {
+    const { rows } = await client.query(
+        "SELECT COUNT(*)::int AS count FROM movimientos_parqueadero WHERE origen = 'propietario' AND fecha_salida IS NULL"
+    );
+    return rows[0].count;
+};
+
+export const contarExternosDentro = async (client = pool) => {
+    const { rows } = await client.query(
+        "SELECT COUNT(*)::int AS count FROM movimientos_parqueadero WHERE origen = 'externo' AND fecha_salida IS NULL"
+    );
+    return rows[0].count;
+};
+
+export const contarVisitantesConVehiculoDentro = async (client = pool) => {
+    const { rows } = await client.query(
+        'SELECT COUNT(*)::int AS count FROM registros_acceso WHERE tiene_vehiculo = TRUE AND fecha_salida_vehiculo IS NULL'
+    );
+    return rows[0].count;
+};
+
+export const contarActivosHoy = async (client = pool) => {
+    const { rows } = await client.query(`
+        SELECT COUNT(*)::int AS count
+        FROM vehiculos v
+        JOIN usuarios u ON u.id = v.usuario_id
+        WHERE v.parqueadero_activo = TRUE
+          AND u.activo = TRUE
+          AND (
+            NOT EXISTS (
+                SELECT 1 FROM vehiculo_dias_parqueadero d WHERE d.vehiculo_id = v.id
+            )
+            OR EXISTS (
+                SELECT 1 FROM vehiculo_dias_parqueadero d
+                WHERE d.vehiculo_id = v.id
+                  AND d.dia_semana = EXTRACT(ISODOW FROM CURRENT_DATE)::int
+            )
+          )
+    `);
+    return rows[0].count;
+};
+
+export const findVehiculoByPlaca = async (placa, client = pool) => {
+    const { rows } = await client.query(`
+        SELECT
+            v.id,
+            v.usuario_id,
+            v.placa,
+            v.tipo,
+            v.color,
+            v.parqueadero_activo,
+            u.nombre_completo AS propietario_nombre,
+            u.casa_apto,
+            u.activo AS propietario_activo,
+            u.rol AS propietario_rol,
+            ${SQL_HABILITADO_HOY} AS habilitado_hoy
+        FROM vehiculos v
+        JOIN usuarios u ON u.id = v.usuario_id
+        WHERE ${PLACA_NORMALIZADA} = $1
+        LIMIT 1
+    `, [placa]);
+    return rows[0];
+};
+
+export const findMovimientoActivoByPlaca = async (placa, client = pool) => {
+    const { rows } = await client.query(
+        'SELECT * FROM movimientos_parqueadero WHERE placa = $1 AND fecha_salida IS NULL LIMIT 1',
+        [placa]
+    );
+    return rows[0];
+};
+
+export const findVisitanteVehiculoActivoByPlaca = async (placa, client = pool) => {
+    const { rows } = await client.query(`
+        SELECT
+            r.id,
+            r.nombre_visitante,
+            r.placa_vehiculo AS placa,
+            r.fecha_entrada,
+            r.motivo,
+            r.usuario_visitado_id,
+            u.nombre_completo AS propietario_nombre,
+            u.casa_apto
+        FROM registros_acceso r
+        LEFT JOIN usuarios u ON u.id = r.usuario_visitado_id
+        WHERE r.tiene_vehiculo = TRUE
+          AND r.fecha_salida_vehiculo IS NULL
+          AND regexp_replace(upper(btrim(r.placa_vehiculo)), '[[:space:]]', '', 'g') = $1
+        LIMIT 1
+    `, [placa]);
+    return rows[0];
+};
+
+export const insertarMovimiento = async (datos, client = pool) => {
+    const {
+        vehiculo_id,
+        usuario_id,
+        casa_apto,
+        placa,
+        origen,
+        registrado_por,
+        observaciones,
+    } = datos;
+
+    const { rows } = await client.query(`
+        INSERT INTO movimientos_parqueadero
+        (vehiculo_id, usuario_id, casa_apto, placa, origen, registrado_por, observaciones)
+        VALUES ($1, $2, $3, $4, $5, $6, $7)
+        RETURNING *
+    `, [
+        vehiculo_id || null,
+        usuario_id || null,
+        casa_apto || null,
+        placa,
+        origen,
+        registrado_por || null,
+        observaciones || '',
+    ]);
+    return rows[0];
+};
+
+export const cerrarMovimiento = async (id, client = pool) => {
+    const { rows } = await client.query(
+        'UPDATE movimientos_parqueadero SET fecha_salida = CURRENT_TIMESTAMP WHERE id = $1 AND fecha_salida IS NULL RETURNING *',
+        [id]
+    );
+    return rows[0];
+};
+
+export const cerrarVehiculoVisitante = async (id, client = pool) => {
+    const { rows } = await client.query(`
+        UPDATE registros_acceso
+        SET fecha_salida_vehiculo = CURRENT_TIMESTAMP
+        WHERE id = $1 AND fecha_salida_vehiculo IS NULL
+        RETURNING id, placa_vehiculo, fecha_entrada, fecha_salida_vehiculo
+    `, [id]);
+    return rows[0];
+};
+
+export const listarVehiculos = async (termino = '', client = pool) => {
+    const patron = `%${termino}%`;
+    const { rows } = await client.query(`
+        SELECT
+            v.id,
+            v.usuario_id,
+            v.placa,
+            v.tipo,
+            v.color,
+            v.parqueadero_activo,
+            u.nombre_completo AS propietario_nombre,
+            u.casa_apto,
+            u.activo AS propietario_activo,
+            COALESCE(
+                array_agg(d.dia_semana ORDER BY d.dia_semana)
+                    FILTER (WHERE d.dia_semana IS NOT NULL),
+                '{}'
+            ) AS dias_parqueadero
+        FROM vehiculos v
+        JOIN usuarios u ON u.id = v.usuario_id
+        LEFT JOIN vehiculo_dias_parqueadero d ON d.vehiculo_id = v.id
+        WHERE (
+            $1 = ''
+            OR v.placa ILIKE $2
+            OR u.nombre_completo ILIKE $2
+            OR u.casa_apto ILIKE $2
+        )
+        GROUP BY v.id, u.id
+        ORDER BY u.casa_apto NULLS LAST, v.placa
+    `, [termino, patron]);
+    return rows;
+};
+
+export const findVehiculoConDias = async (id, client = pool) => {
+    const { rows } = await client.query(`
+        SELECT
+            v.id,
+            v.usuario_id,
+            v.placa,
+            v.tipo,
+            v.color,
+            v.parqueadero_activo,
+            u.nombre_completo AS propietario_nombre,
+            u.casa_apto,
+            u.activo AS propietario_activo,
+            COALESCE(
+                array_agg(d.dia_semana ORDER BY d.dia_semana)
+                    FILTER (WHERE d.dia_semana IS NOT NULL),
+                '{}'
+            ) AS dias_parqueadero
+        FROM vehiculos v
+        JOIN usuarios u ON u.id = v.usuario_id
+        LEFT JOIN vehiculo_dias_parqueadero d ON d.vehiculo_id = v.id
+        WHERE v.id = $1
+        GROUP BY v.id, u.id
+    `, [id]);
+    return rows[0];
+};
+
+export const actualizarParqueaderoActivo = async (id, activo, client = pool) => {
+    const { rows } = await client.query(
+        'UPDATE vehiculos SET parqueadero_activo = $1 WHERE id = $2 RETURNING id, parqueadero_activo',
+        [activo, id]
+    );
+    return rows[0];
+};
+
+export const reemplazarDiasParqueadero = async (vehiculoId, dias, client = pool) => {
+    await client.query(
+        'DELETE FROM vehiculo_dias_parqueadero WHERE vehiculo_id = $1',
+        [vehiculoId]
+    );
+
+    if (dias.length === 0) return;
+
+    await client.query(`
+        INSERT INTO vehiculo_dias_parqueadero (vehiculo_id, dia_semana)
+        SELECT $1, unnest($2::smallint[])
+    `, [vehiculoId, dias]);
+};
+
+export const listarMovimientosActivos = async (client = pool) => {
+    const { rows } = await client.query(`
+        SELECT
+            m.id,
+            m.placa,
+            m.origen,
+            m.fecha_entrada,
+            NULL::timestamp without time zone AS fecha_salida,
+            m.usuario_id,
+            u.nombre_completo AS propietario_nombre,
+            m.casa_apto,
+            m.registrado_por,
+            g.nombre_completo AS registrado_por_nombre,
+            m.observaciones
+        FROM movimientos_parqueadero m
+        LEFT JOIN usuarios u ON u.id = m.usuario_id
+        LEFT JOIN usuarios g ON g.id = m.registrado_por
+        WHERE m.fecha_salida IS NULL
+
+        UNION ALL
+
+        SELECT
+            r.id,
+            r.placa_vehiculo AS placa,
+            'visitante'::character varying AS origen,
+            r.fecha_entrada,
+            NULL::timestamp without time zone AS fecha_salida,
+            r.usuario_visitado_id AS usuario_id,
+            u.nombre_completo AS propietario_nombre,
+            u.casa_apto,
+            r.conserje_id AS registrado_por,
+            g.nombre_completo AS registrado_por_nombre,
+            r.observaciones
+        FROM registros_acceso r
+        LEFT JOIN usuarios u ON u.id = r.usuario_visitado_id
+        LEFT JOIN usuarios g ON g.id = r.conserje_id
+        WHERE r.tiene_vehiculo = TRUE
+          AND r.fecha_salida_vehiculo IS NULL
+
+        ORDER BY fecha_entrada DESC
+    `);
+    return rows;
+};
+
+export const listarHistorial = async (limite = 100, client = pool) => {
+    const { rows } = await client.query(`
+        SELECT * FROM (
+            SELECT
+                m.id,
+                m.placa,
+                m.origen,
+                m.fecha_entrada,
+                m.fecha_salida,
+                m.usuario_id,
+                u.nombre_completo AS propietario_nombre,
+                m.casa_apto,
+                m.observaciones
+            FROM movimientos_parqueadero m
+            LEFT JOIN usuarios u ON u.id = m.usuario_id
+            WHERE m.fecha_salida IS NOT NULL
+
+            UNION ALL
+
+            SELECT
+                r.id,
+                r.placa_vehiculo AS placa,
+                'visitante'::character varying AS origen,
+                r.fecha_entrada,
+                r.fecha_salida_vehiculo AS fecha_salida,
+                r.usuario_visitado_id AS usuario_id,
+                u.nombre_completo AS propietario_nombre,
+                u.casa_apto,
+                r.observaciones
+            FROM registros_acceso r
+            LEFT JOIN usuarios u ON u.id = r.usuario_visitado_id
+            WHERE r.tiene_vehiculo = TRUE
+              AND r.fecha_salida_vehiculo IS NOT NULL
+        ) historial
+        ORDER BY fecha_entrada DESC
+        LIMIT $1
+    `, [limite]);
+    return rows;
+};

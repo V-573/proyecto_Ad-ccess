@@ -8,6 +8,7 @@ import accesoRoutes from './src/routes/accesoRoutes.js';
 import fs from 'fs';
 import path from 'path';
 import minutaRoutes from './src/routes/minutaRoutes.js';
+import parqueaderoRoutes from './src/routes/parqueaderoRoutes.js';
 import { errorMiddleware } from './src/middlewares/errorMiddleware.js';
 dotenv.config();
 
@@ -43,6 +44,7 @@ pool.query('SELECT NOW()', (err, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/auth', usuarioRoutes);
 app.use('/api/acceso', accesoRoutes);
+app.use('/api/parqueadero', parqueaderoRoutes);
 app.use('/api/minuta', minutaRoutes);
 
 // Manejo centralizado de errores (debe ir después de las rutas)
