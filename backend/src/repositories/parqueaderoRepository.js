@@ -50,34 +50,31 @@ export const actualizarCapacidadUnidad = async (capacidad, client = pool) => {
     return rows[0];
 };
 
-export const contarResidentesDentroPorTipo = async (client = pool) => {
+export const contarMovimientosDentroAgrupados = async (client = pool) => {
     const { rows } = await client.query(`
-        SELECT COALESCE(tipo_vehiculo, 'carro') AS tipo, COUNT(*)::int AS count
+        SELECT
+            origen,
+            COALESCE(tipo_vehiculo, 'carro') AS tipo,
+            ocupa_cupo,
+            COUNT(*)::int AS count
         FROM movimientos_parqueadero
-        WHERE origen = 'propietario' AND fecha_salida IS NULL
-        GROUP BY COALESCE(tipo_vehiculo, 'carro')
+        WHERE fecha_salida IS NULL
+        GROUP BY origen, COALESCE(tipo_vehiculo, 'carro'), ocupa_cupo
     `);
-    return conteoPorTipo(rows);
+    return rows;
 };
 
-export const contarExternosDentroPorTipo = async (client = pool) => {
+export const contarVisitantesConVehiculoDentroAgrupados = async (client = pool) => {
     const { rows } = await client.query(`
-        SELECT COALESCE(tipo_vehiculo, 'carro') AS tipo, COUNT(*)::int AS count
-        FROM movimientos_parqueadero
-        WHERE origen = 'externo' AND fecha_salida IS NULL
-        GROUP BY COALESCE(tipo_vehiculo, 'carro')
-    `);
-    return conteoPorTipo(rows);
-};
-
-export const contarVisitantesConVehiculoDentroPorTipo = async (client = pool) => {
-    const { rows } = await client.query(`
-        SELECT COALESCE(tipo_vehiculo, 'carro') AS tipo, COUNT(*)::int AS count
+        SELECT
+            COALESCE(tipo_vehiculo, 'carro') AS tipo,
+            ocupa_cupo,
+            COUNT(*)::int AS count
         FROM registros_acceso
         WHERE tiene_vehiculo = TRUE AND fecha_salida_vehiculo IS NULL
-        GROUP BY COALESCE(tipo_vehiculo, 'carro')
+        GROUP BY COALESCE(tipo_vehiculo, 'carro'), ocupa_cupo
     `);
-    return conteoPorTipo(rows);
+    return rows;
 };
 
 export const contarActivosHoyPorTipo = async (client = pool) => {
@@ -161,6 +158,7 @@ export const insertarMovimiento = async (datos, client = pool) => {
         casa_apto,
         placa,
         tipo_vehiculo,
+        ocupa_cupo,
         origen,
         registrado_por,
         observaciones,
@@ -168,8 +166,8 @@ export const insertarMovimiento = async (datos, client = pool) => {
 
     const { rows } = await client.query(`
         INSERT INTO movimientos_parqueadero
-        (vehiculo_id, usuario_id, casa_apto, placa, tipo_vehiculo, origen, registrado_por, observaciones)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+        (vehiculo_id, usuario_id, casa_apto, placa, tipo_vehiculo, ocupa_cupo, origen, registrado_por, observaciones)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
         RETURNING *
     `, [
         vehiculo_id || null,
@@ -177,6 +175,7 @@ export const insertarMovimiento = async (datos, client = pool) => {
         casa_apto || null,
         placa,
         tipo_vehiculo || 'carro',
+        ocupa_cupo !== false,
         origen,
         registrado_por || null,
         observaciones || '',
@@ -290,6 +289,7 @@ export const listarMovimientosActivos = async (client = pool) => {
             m.id,
             m.placa,
             COALESCE(m.tipo_vehiculo, v.tipo, 'carro') AS tipo_vehiculo,
+            m.ocupa_cupo,
             m.origen,
             m.fecha_entrada,
             NULL::timestamp without time zone AS fecha_salida,
@@ -311,6 +311,7 @@ export const listarMovimientosActivos = async (client = pool) => {
             r.id,
             r.placa_vehiculo AS placa,
             COALESCE(r.tipo_vehiculo, 'carro') AS tipo_vehiculo,
+            r.ocupa_cupo,
             'visitante'::character varying AS origen,
             r.fecha_entrada,
             NULL::timestamp without time zone AS fecha_salida,
@@ -338,6 +339,7 @@ export const listarHistorial = async (limite = 100, client = pool) => {
                 m.id,
                 m.placa,
                 COALESCE(m.tipo_vehiculo, v.tipo, 'carro') AS tipo_vehiculo,
+                m.ocupa_cupo,
                 m.origen,
                 m.fecha_entrada,
                 m.fecha_salida,
@@ -356,6 +358,7 @@ export const listarHistorial = async (limite = 100, client = pool) => {
                 r.id,
                 r.placa_vehiculo AS placa,
                 COALESCE(r.tipo_vehiculo, 'carro') AS tipo_vehiculo,
+                r.ocupa_cupo,
                 'visitante'::character varying AS origen,
                 r.fecha_entrada,
                 r.fecha_salida_vehiculo AS fecha_salida,

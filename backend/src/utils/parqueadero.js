@@ -30,6 +30,18 @@ export const capacidadesPorTipo = (unidad) => {
     return { carro, moto, total };
 };
 
+/**
+ * Un carro siempre ocupa cupo. Una moto solo ocupa cupo si la unidad
+ * tiene parqueadero de motos configurado; si no, es solo registro.
+ */
+export const tipoOcupaCupo = (tipo, unidad) => {
+    if (tipo === 'moto') {
+        return capacidadesPorTipo(unidad).moto > 0;
+    }
+
+    return true;
+};
+
 export const diaActualIso = () => new Date().getDay() || 7;
 
 /**
