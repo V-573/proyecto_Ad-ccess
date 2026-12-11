@@ -106,6 +106,22 @@ export const obtenerPorIdCompleto = async (id) => {
     return { ...usuario, familiares, vehiculos, unidad };
 };
 
+const validarLimitePropietarios = async (client, excludeId = null) => {
+    const unidad = await UnidadRepository.findFirstForUpdate(client);
+    const limite = Number(unidad?.num_casas);
+
+    if (!Number.isInteger(limite) || limite <= 0) return;
+
+    const totalPropietarios = await UsuarioRepository.countActivePropietarios(excludeId, client);
+    if (totalPropietarios >= limite) {
+        throw new AppError(
+            'LIMITE_CASAS_ALCANZADO',
+            409,
+            `Ya se alcanzó el número máximo de casas configuradas (${limite}).`
+        );
+    }
+};
+
 export const crearUsuarioCompleto = async (datos, archivos) => {
     const {
         nombre_completo,
@@ -124,6 +140,10 @@ export const crearUsuarioCompleto = async (datos, archivos) => {
     const fotoPath = archivos?.['foto'] ? `/uploads/${archivos['foto'][0].filename}` : null;
 
     await withTransaction(async (client) => {
+        if (rol === 'propietario') {
+            await validarLimitePropietarios(client);
+        }
+
         if (valorCasa && await UsuarioRepository.existsByCasa(valorCasa, null, client)) {
             throw new AppError(
                 'CASA_DUPLICADA',
@@ -241,6 +261,10 @@ export const actualizar = async (id, datos, archivos) => {
     }
 
     await withTransaction(async (client) => {
+        if (rol === 'propietario') {
+            await validarLimitePropietarios(client, id);
+        }
+
         if (valorCasa && await UsuarioRepository.existsByCasa(valorCasa, id, client)) {
             throw new AppError(
                 'CASA_DUPLICADA',

@@ -21,6 +21,8 @@ Login, configuración inicial y CRUD de usuarios con roles.
 - Login responde `{ token, usuario: { id, nombre, rol }, requiereConfiguracion }`.
 - El password se guarda hasheado con bcrypt.
 - `casa_apto` solo aplica a propietario y no puede repetirse entre usuarios activos (se valida al crear y al actualizar).
+- `casa_apto` es un identificador libre (no se restringe a un rango numérico), pero debe ser único entre propietarios activos.
+- La cantidad máxima de propietarios activos es `unidades_residenciales.num_casas`; al alcanzarla no se puede registrar un propietario nuevo.
 - Solo el propietario tiene familiares y vehículos.
 - La relación de cada familiar debe pertenecer a la lista permitida.
 - `configuracion-inicial` solo tiene sentido si aún no existe una unidad residencial.
@@ -53,6 +55,7 @@ Login, configuración inicial y CRUD de usuarios con roles.
 | Correo inexistente en login | 400 | `El correo no existe` |
 | Password incorrecto | 400 | `Contraseña incorrecta` |
 | Casa/apartamento duplicado | 400 | `La casa o apartamento ya está registrada` |
+| Límite de casas alcanzado | 409 | `Ya se alcanzó el número máximo de casas configuradas (<num_casas>).` |
 | Placa duplicada | 409 | `La placa ya está registrada` |
 | Placa vacía | 400 | `La placa del vehículo es obligatoria` |
 | Parqueaderos inválidos | 400 | `Los parqueaderos de carros deben ser un número entero mayor o igual a 0.` |
@@ -70,6 +73,8 @@ Login, configuración inicial y CRUD de usuarios con roles.
 ## Criterios de aceptación
 - El contrato de respuesta se conserva salvo los permisos, la baja lógica y el `404` de desactivación.
 - El admin puede crear y editar usuarios con familia y vehículos.
+- No se puede registrar un propietario activo cuando ya se alcanzó `num_casas`.
+- Editar un propietario existente no se bloquea por el límite; desactivar uno libera cupo.
 - Un no propietario no persiste familia ni vehículos.
 - Un usuario no admin no puede listar, editar ni desactivar usuarios.
 - Un usuario autenticado solo puede consultar su propio detalle.

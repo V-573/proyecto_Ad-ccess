@@ -99,6 +99,16 @@ export const countActiveAdmins = async (excludeId, client = pool) => {
     return rows[0].count;
 };
 
+export const countActivePropietarios = async (excludeId = null, client = pool) => {
+    const query = excludeId
+        ? "SELECT COUNT(*)::int AS count FROM usuarios WHERE rol = 'propietario' AND activo = true AND id <> $1"
+        : "SELECT COUNT(*)::int AS count FROM usuarios WHERE rol = 'propietario' AND activo = true";
+    const values = excludeId ? [excludeId] : [];
+
+    const { rows } = await client.query(query, values);
+    return rows[0].count;
+};
+
 export const searchPropietarios = async (termino, client = pool) => {
     const { rows } = await client.query(
         `SELECT id, nombre_completo, casa_apto
