@@ -7,6 +7,15 @@ export const findFirst = async (client = pool) => {
     return rows[0];
 };
 
+export const findFirstDetalle = async (client = pool) => {
+    const { rows } = await client.query(`
+        SELECT id, nombre, num_casas, parqueaderos_totales, parqueaderos_carros, parqueaderos_motos, admin_id
+        FROM unidades_residenciales
+        LIMIT 1
+    `);
+    return rows[0];
+};
+
 export const create = async (datos, client = pool) => {
     const {
         nombre,

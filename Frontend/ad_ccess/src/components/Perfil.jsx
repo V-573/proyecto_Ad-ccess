@@ -65,6 +65,29 @@ const Perfil = () => {
                 </div>
             </div>
 
+            {perfil.rol === 'admin' && (
+                <div className="perfil-seccion">
+                    <h3>Información del conjunto residencial</h3>
+                    <div className="perfil-unidad-grid">
+                        <div className="perfil-unidad-item">
+                            <span className="perfil-unidad-label">Nombre del conjunto</span>
+                            <strong className="perfil-unidad-valor">{perfil.unidad?.nombre || 'No registrado'}</strong>
+                        </div>
+                        <div className="perfil-unidad-item">
+                            <span className="perfil-unidad-label">Cantidad de casas</span>
+                            <strong className="perfil-unidad-valor">{perfil.unidad?.num_casas ?? 0}</strong>
+                        </div>
+                        <div className="perfil-unidad-item">
+                            <span className="perfil-unidad-label">Carros de propietarios</span>
+                            <strong className="perfil-unidad-valor">{perfil.unidad?.carros_propietarios ?? 0}</strong>
+                            <span className="perfil-unidad-detalle">
+                                Motos: {perfil.unidad?.motos_propietarios ?? 0} · Total vehículos: {perfil.unidad?.total_vehiculos_propietarios ?? 0}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            )}
+
             {perfil.rol === 'propietario' && (
                 <div className="perfil-seccion">
                     <h3>Mi Grupo Familiar</h3>

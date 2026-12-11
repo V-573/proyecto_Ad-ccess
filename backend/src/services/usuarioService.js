@@ -80,6 +80,7 @@ export const obtenerPorIdCompleto = async (id) => {
 
     let familiares = [];
     let vehiculos = [];
+    let unidad = null;
 
     if (usuario.rol === 'propietario') {
         familiares = await FamiliarRepository.findByUsuarioId(id);
@@ -90,7 +91,19 @@ export const obtenerPorIdCompleto = async (id) => {
         }));
     }
 
-    return { ...usuario, familiares, vehiculos };
+    if (usuario.rol === 'admin') {
+        const unidadData = await UnidadRepository.findFirstDetalle();
+        const conteoVehiculos = await VehiculoRepository.countByTipo();
+        unidad = {
+            nombre: unidadData?.nombre || null,
+            num_casas: unidadData?.num_casas ?? 0,
+            carros_propietarios: conteoVehiculos?.carros ?? 0,
+            motos_propietarios: conteoVehiculos?.motos ?? 0,
+            total_vehiculos_propietarios: conteoVehiculos?.total ?? 0,
+        };
+    }
+
+    return { ...usuario, familiares, vehiculos, unidad };
 };
 
 export const crearUsuarioCompleto = async (datos, archivos) => {

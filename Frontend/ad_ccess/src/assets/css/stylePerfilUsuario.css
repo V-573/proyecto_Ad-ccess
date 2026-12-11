@@ -336,3 +336,48 @@ html{
     border-color: rgba(239, 68, 68, 0.35);
     color: #fca5a5;
 }
+
+/* Info unidad residencial (perfil admin) */
+.perfil-unidad-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.6rem;
+}
+
+.perfil-unidad-item {
+  padding: 1.6rem;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 1rem;
+  background: rgba(255, 255, 255, 0.03);
+  min-width: 0;
+}
+
+.perfil-unidad-label {
+  display: block;
+  margin-bottom: 0.6rem;
+  font-size: 1.2rem;
+  color: #9fb0bf;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.perfil-unidad-valor {
+  display: block;
+  font-size: 2rem;
+  color: #e6edf3;
+  line-height: 1.3;
+  word-break: break-word;
+}
+
+.perfil-unidad-detalle {
+  display: block;
+  margin-top: 0.6rem;
+  font-size: 1.2rem;
+  color: #b7c5d2;
+}
+
+@media (max-width: 900px) {
+  .perfil-unidad-grid {
+    grid-template-columns: 1fr;
+  }
+}

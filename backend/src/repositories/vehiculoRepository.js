@@ -60,3 +60,16 @@ export const deleteExcept = async (usuarioId, ids, client = pool) => {
 export const deleteAll = async (usuarioId, client = pool) => {
     await client.query('DELETE FROM vehiculos WHERE usuario_id = $1', [usuarioId]);
 };
+
+export const countByTipo = async (client = pool) => {
+    const { rows } = await client.query(`
+        SELECT
+            COALESCE(SUM(CASE WHEN tipo = 'carro' THEN 1 ELSE 0 END), 0)::int AS carros,
+            COALESCE(SUM(CASE WHEN tipo = 'moto' THEN 1 ELSE 0 END), 0)::int AS motos,
+            COUNT(*)::int AS total
+        FROM vehiculos v
+        JOIN usuarios u ON u.id = v.usuario_id
+        WHERE u.rol = 'propietario' AND u.activo = true
+    `);
+    return rows[0] || { carros: 0, motos: 0, total: 0 };
+};
