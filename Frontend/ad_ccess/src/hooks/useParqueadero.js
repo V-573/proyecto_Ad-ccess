@@ -11,6 +11,8 @@ import {
 import { buscarPropietario as buscarPropietarioApi } from '../api/accesoApi';
 import { formatearFechaHora } from '../utils/fecha';
 import { normalizarPlaca } from '../utils/placa';
+import { getApiErrorMessage } from '../utils/apiError';
+import { confirmAction } from '../utils/feedback';
 
 export const DIAS = [
     { valor: 1, label: 'L' },
@@ -113,7 +115,7 @@ const useParqueadero = () => {
             setVehiculos(resVehiculos.data);
         } catch (error) {
             console.error('Error al cargar el parqueadero', error);
-            mostrarAviso('error', error.response?.data?.error || 'No se pudo cargar el parqueadero.');
+            mostrarAviso('error', getApiErrorMessage(error, 'No se pudo cargar el parqueadero.'));
         } finally {
             setCargando(false);
         }
@@ -125,7 +127,7 @@ const useParqueadero = () => {
             setHistorial(data);
         } catch (error) {
             console.error('Error al cargar el historial de parqueadero', error);
-            mostrarAviso('error', error.response?.data?.error || 'No se pudo cargar el historial.');
+            mostrarAviso('error', getApiErrorMessage(error, 'No se pudo cargar el historial.'));
         }
     }, []);
 
@@ -246,7 +248,7 @@ const useParqueadero = () => {
             limpiarFormulario();
             await cargarDatos();
         } catch (error) {
-            mostrarAviso('error', error.response?.data?.error || 'No se pudo registrar la entrada.');
+            mostrarAviso('error', getApiErrorMessage(error, 'No se pudo registrar la entrada.'));
         } finally {
             setGuardando(false);
         }
@@ -266,14 +268,14 @@ const useParqueadero = () => {
             mostrarAviso('exito', 'Capacidad del parqueadero actualizada.');
             await cargarDatos();
         } catch (error) {
-            mostrarAviso('error', error.response?.data?.error || 'No se pudo actualizar la capacidad.');
+            mostrarAviso('error', getApiErrorMessage(error, 'No se pudo actualizar la capacidad.'));
         } finally {
             setGuardando(false);
         }
     };
 
     const registrarSalida = async (placaSalida) => {
-        if (!window.confirm(`¿Registrar la salida de ${placaSalida}?`)) return;
+        if (!confirmAction(`¿Registrar la salida de ${placaSalida}?`)) return;
 
         try {
             setGuardando(true);
@@ -289,7 +291,7 @@ const useParqueadero = () => {
             await cargarDatos();
             await cargarHistorial();
         } catch (error) {
-            mostrarAviso('error', error.response?.data?.error || 'No se pudo registrar la salida.');
+            mostrarAviso('error', getApiErrorMessage(error, 'No se pudo registrar la salida.'));
         } finally {
             setGuardando(false);
         }
@@ -304,7 +306,7 @@ const useParqueadero = () => {
             await cargarDatos();
             mostrarAviso('exito', 'Estado de parqueadero actualizado.');
         } catch (error) {
-            mostrarAviso('error', error.response?.data?.error || 'No se pudo actualizar el vehículo.');
+            mostrarAviso('error', getApiErrorMessage(error, 'No se pudo actualizar el vehículo.'));
         } finally {
             setGuardando(false);
         }

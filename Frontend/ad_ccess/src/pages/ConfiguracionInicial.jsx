@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { configurarInicial } from '../api/usuariosApi';
+import { getApiErrorMessage } from '../utils/apiError';
+import { notifyError, notifySuccess } from '../utils/feedback';
 
 const ConfiguracionInicial = () => {
     const navigate = useNavigate();
@@ -33,7 +35,7 @@ const ConfiguracionInicial = () => {
         e.preventDefault();
 
         if (formData.password !== formData.confirmPassword) {
-            return alert("Las contraseñas no coinciden");
+            return notifyError("Las contraseñas no coinciden");
         }
 
         // --- IMPORTANTE: Usar FormData para archivos ---
@@ -46,10 +48,10 @@ const ConfiguracionInicial = () => {
         try {
             await configurarInicial(dataToSend);
 
-            alert("Configuración guardada con éxito");
+            notifySuccess("Configuración guardada con éxito");
             navigate('/dashboard');
         } catch (error) {
-            alert(error.response?.data?.error || "Error al guardar la configuración");
+            notifyError(getApiErrorMessage(error, "Error al guardar la configuración"));
         }
     };
 

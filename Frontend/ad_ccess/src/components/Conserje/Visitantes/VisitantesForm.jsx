@@ -30,7 +30,7 @@ const VisitantesForm = ({
                                             className="visitantes-input"
                                             placeholder="Nombre del visitante"
                                             value={nuevoVisitante.nombre}
-                                            onChange={e => setNuevoVisitante({ ...nuevoVisitante, nombre: e.target.value })}
+                                            onChange={e => onChange('nombre', e.target.value)}
                                             required
                                         />
                                     </label>
@@ -43,7 +43,7 @@ const VisitantesForm = ({
                                                 className="visitantes-input"
                                                 placeholder="Número de identificación"
                                                 value={nuevoVisitante.identificacion}
-                                                onChange={e => setNuevoVisitante({ ...nuevoVisitante, identificacion: e.target.value })}
+                                                onChange={e => onChange('identificacion', e.target.value)}
                                                 required
                                             />
                                             <button
@@ -150,7 +150,7 @@ const VisitantesForm = ({
                                             type="checkbox"
                                             disabled={sinCupoVehiculo}
                                             checked={nuevoVisitante.tiene_vehiculo}
-                                            onChange={(e) => setNuevoVisitante({ ...nuevoVisitante, tiene_vehiculo: e.target.checked })}
+                                            onChange={(e) => onChange('tiene_vehiculo', e.target.checked)}
                                         />
                                         <span>¿Ingresa con vehículo?</span>
                                         {sinCupoVehiculo && <span className="visitantes-chip-alerta">Sin cupo</span>}
@@ -163,7 +163,7 @@ const VisitantesForm = ({
                                                 <select
                                                     className="visitantes-input"
                                                     value={nuevoVisitante.tipo_vehiculo}
-                                                    onChange={e => setNuevoVisitante({ ...nuevoVisitante, tipo_vehiculo: e.target.value })}
+                                                    onChange={e => onChange('tipo_vehiculo', e.target.value)}
                                                 >
                                                     <option value="carro">Carro</option>
                                                     <option value="moto">Moto</option>
@@ -176,7 +176,7 @@ const VisitantesForm = ({
                                                     className="visitantes-input visitantes-placa"
                                                     placeholder="ABC123"
                                                     value={nuevoVisitante.placa_vehiculo}
-                                                    onChange={e => setNuevoVisitante({ ...nuevoVisitante, placa_vehiculo: e.target.value.toUpperCase() })}
+                                                    onChange={e => onChange('placa_vehiculo', e.target.value.toUpperCase())}
                                                     required
                                                 />
                                             </label>

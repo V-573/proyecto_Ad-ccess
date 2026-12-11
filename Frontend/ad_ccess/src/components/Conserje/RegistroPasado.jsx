@@ -4,6 +4,8 @@ import Paginacion from '../Paginacion';
 import { etiquetaMotivo } from '../../utils/motivosVisita';
 import { obtenerHistorial } from '../../api/accesoApi';
 import { formatearFechaHora } from '../../utils/fecha';
+import { getApiErrorMessage } from '../../utils/apiError';
+import { notifyError } from '../../utils/feedback';
 
 const ETIQUETAS_ORIGEN = {
     visitante: 'Visita',
@@ -35,7 +37,7 @@ const RegistroPasado = () => {
             } catch (error) {
                 console.error("Error al cargar el historial:", error.response?.data || error.message);
                 if (error.response?.status === 401) {
-                    alert("Sesión expirada o no autorizada. Por favor, inicia sesión de nuevo.");
+                    notifyError(getApiErrorMessage(error));
                 }
             }
         };

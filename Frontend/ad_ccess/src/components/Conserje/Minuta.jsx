@@ -3,6 +3,8 @@ import { listarMinuta, registrarNovedad } from '../../api/minutaApi';
 import usePaginacion from '../../hooks/usePaginacion';
 import Paginacion from '../Paginacion';
 import { formatearFechaHora } from '../../utils/fecha';
+import { getApiErrorMessage } from '../../utils/apiError';
+import { notifyError, notifySuccess } from '../../utils/feedback';
 
 const Minuta = () => {
     const [registros, setRegistros] = useState([]);
@@ -57,9 +59,9 @@ const Minuta = () => {
             setNuevaNovedad('');
             reiniciar();
             await obtenerMinuta();
-            alert("Novedad registrada");
-        } catch {
-            alert("Error al registrar");
+            notifySuccess("Novedad registrada");
+        } catch (error) {
+            notifyError(getApiErrorMessage(error, "Error al registrar"));
         }
     };
 

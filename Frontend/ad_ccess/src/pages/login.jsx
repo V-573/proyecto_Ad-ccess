@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { login as loginApi } from '../api/usuariosApi';
+import { getApiErrorMessage } from '../utils/apiError';
+import { notifyError } from '../utils/feedback';
 
 const Login = () => {
     const [credenciales, setCredenciales] = useState({ email: '', password: '' });
@@ -33,7 +35,7 @@ const handleSubmit = async (e) => {
 
     } catch (error) {
         console.error(error);
-        alert(error.response?.data?.error || "Error al iniciar sesión");
+        notifyError(getApiErrorMessage(error, "Error al iniciar sesión"));
     }
 };
 

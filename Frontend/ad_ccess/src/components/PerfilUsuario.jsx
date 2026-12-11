@@ -2,6 +2,8 @@ import React, { useEffect, useState, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { obtenerUsuario } from "../api/usuariosApi";
 import { urlArchivo } from "../api/axios";
+import { getApiErrorMessage } from "../utils/apiError";
+import { notifyError } from "../utils/feedback";
 import Sidebar from "../components/Sidebar";
 import Avatar from "./Avatar";
 
@@ -25,7 +27,7 @@ const PerfilUsuario = () => {
       setPerfil(data);
     } catch (error) {
       console.error("Error al cargar perfil:", error);
-      alert("Error al cargar perfil");
+      notifyError(getApiErrorMessage(error, "Error al cargar perfil"));
       navigate("/usuarios"); // Redirigir si hay error
     } finally {
       setCargando(false);

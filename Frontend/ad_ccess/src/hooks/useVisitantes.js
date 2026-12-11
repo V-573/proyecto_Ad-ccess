@@ -7,6 +7,8 @@ import {
     buscarPropietario as buscarPropietarioApi,
 } from '../api/accesoApi';
 import { registrarSalida as registrarSalidaParqueadero } from '../api/parqueaderoApi';
+import { getApiErrorMessage } from '../utils/apiError';
+import { notifyError, notifySuccess } from '../utils/feedback';
 
 const FORMULARIO_INICIAL = {
     nombre: '',
@@ -86,12 +88,12 @@ const useVisitantes = () => {
 
     const registrarEntrada = async () => {
         if (!esAdministracion && !nuevoVisitante.usuario_visitado_id) {
-            alert('Selecciona un propietario para continuar.');
+            notifyError('Selecciona un propietario para continuar.');
             return false;
         }
 
         if (nuevoVisitante.tiene_vehiculo && tipoOcupaCupo && sinCupo) {
-            alert('No se puede registrar el ingreso porque no hay cupo disponible para parqueadero vehicular.');
+            notifyError('No se puede registrar el ingreso porque no hay cupo disponible para parqueadero vehicular.');
             return false;
         }
 
@@ -110,14 +112,14 @@ const useVisitantes = () => {
 
         try {
             await registrarEntradaAcceso(datosAEnviar);
-            alert('Entrada registrada con éxito');
+            notifySuccess('Entrada registrada con éxito');
             setNuevoVisitante(FORMULARIO_INICIAL);
             await cargarVisitantesActivos();
             await actualizarCupos();
             return true;
         } catch (error) {
-            console.error('Error detallado:', error.response?.data);
-            alert(error.response?.data?.error || 'Error al registrar');
+            console.error('Error detallado:', error.response?.data || error);
+            notifyError(getApiErrorMessage(error, 'Error al registrar'));
             return false;
         }
     };
@@ -140,7 +142,7 @@ const useVisitantes = () => {
             if (error.response?.status === 404) {
                 cargarVisitantesActivos();
             } else {
-                alert('Error al registrar salida');
+                notifyError(getApiErrorMessage(error, 'Error al registrar salida'));
             }
         }
     };

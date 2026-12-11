@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { urlArchivo } from '../api/axios';
 import { obtenerUsuario, actualizarUsuario, registrarUsuario } from '../api/usuariosApi';
+import { getApiErrorMessage } from '../utils/apiError';
+import { notifyError, notifySuccess } from '../utils/feedback';
 
 export const RELACIONES_FAMILIARES = [
     'Hijo(a)',
@@ -145,8 +147,8 @@ const useRegistroUsuario = () => {
     };
 
     const agregarMiembro = () => {
-        if (!nuevoMiembro.nombre || !nuevoMiembro.identificacion) return alert('Nombre e identificación son obligatorios');
-        if (!nuevoMiembro.relacion) return alert('Selecciona la relación del familiar');
+        if (!nuevoMiembro.nombre || !nuevoMiembro.identificacion) return notifyError('Nombre e identificación son obligatorios');
+        if (!nuevoMiembro.relacion) return notifyError('Selecciona la relación del familiar');
 
         setMiembros([...miembros, { ...nuevoMiembro, fotoArchivo: fotoFamiliar, preview: previewFamiliar }]);
         setNuevoMiembro(MIEMBRO_INICIAL);
@@ -172,7 +174,7 @@ const useRegistroUsuario = () => {
         e.preventDefault();
 
         if (formData.password && formData.password !== formData.confirmPassword) {
-            return alert('Las contraseñas no coinciden');
+            return notifyError('Las contraseñas no coinciden');
         }
 
         const data = new FormData();
@@ -218,16 +220,16 @@ const useRegistroUsuario = () => {
         try {
             if (isEditMode) {
                 await actualizarUsuario(id, data);
-                alert('Usuario actualizado con éxito');
+                notifySuccess('Usuario actualizado con éxito');
                 navigate('/usuarios');
             } else {
                 await registrarUsuario(data);
-                alert('Usuario registrado con éxito');
+                notifySuccess('Usuario registrado con éxito');
                 window.location.reload();
             }
         } catch (error) {
             console.error(error);
-            alert(error.response?.data?.error || 'Error en la operación');
+            notifyError(getApiErrorMessage(error, 'Error en la operación'));
         }
     };
 

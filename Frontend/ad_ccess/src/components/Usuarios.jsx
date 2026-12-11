@@ -5,6 +5,8 @@ import { useNavigate, Link } from 'react-router-dom'; // 1. Importar
 import Avatar from './Avatar';
 import usePaginacion from '../hooks/usePaginacion';
 import Paginacion from './Paginacion';
+import { getApiErrorMessage } from '../utils/apiError';
+import { confirmAction, notifyError, notifySuccess } from '../utils/feedback';
 
 
 const Usuarios = () => {
@@ -50,7 +52,7 @@ const Usuarios = () => {
 
 
     const desactivarUser = async (id, nombre) => {
-    const confirmar = window.confirm(
+    const confirmar = confirmAction(
         `¿Desactivar a ${nombre}? El historial de visitas y minuta se conservará.`
     );
     if (!confirmar) return;
@@ -60,10 +62,10 @@ const Usuarios = () => {
 
         // El backend oculta los inactivos: lo quitamos de la tabla.
         setUsuarios(usuarios.filter(u => u.id !== id));
-        alert("Usuario desactivado");
+        notifySuccess("Usuario desactivado");
     } catch (error) {
         console.error(error);
-        alert(error.response?.data?.error || "No se pudo desactivar el usuario");
+        notifyError(getApiErrorMessage(error, "No se pudo desactivar el usuario"));
     }
 };
     return (
