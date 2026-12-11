@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import clienteAxios from '../api/axios';
+import { listarGestion } from '../api/accesoApi';
 import usePaginacion from '../hooks/usePaginacion';
 import Paginacion from './Paginacion';
 
@@ -22,14 +22,8 @@ const Visitantes = () => {
     useEffect(() => {
         const obtenerVisitantes = async () => {
             try {
-                const token = localStorage.getItem('token');
-                const res = await clienteAxios.get('/acceso/lista-gestion', {
-                    headers: {
-                        Authorization: `Bearer ${token}`
-                    }
-                });
-
-                setVisitantes(res.data);
+                const { data } = await listarGestion();
+                setVisitantes(data);
             } catch (error) {
                 console.error("Error al obtener visitantes activos", error.response?.data || error);
             }

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import Sidebar from '../components/Sidebar';
-import clienteAxios from '../api/axios';
+import { listarUsuarios, desactivarUsuario } from '../api/usuariosApi';
 import { useNavigate, Link } from 'react-router-dom'; // 1. Importar
 import Avatar from './Avatar';
 import usePaginacion from '../hooks/usePaginacion';
@@ -36,11 +36,8 @@ const Usuarios = () => {
     useEffect(() => {
         const obtenerUsuarios = async () => {
             try {
-                const token = localStorage.getItem('token');
-                const respuesta = await clienteAxios.get('/auth/usuarios', {
-                    headers: { Authorization: `Bearer ${token}` }
-                });
-                setUsuarios(respuesta.data);
+                const { data } = await listarUsuarios();
+                setUsuarios(data);
             } catch (error) {
                 console.error("Error al obtener usuarios:", error);
             } finally {
@@ -59,10 +56,7 @@ const Usuarios = () => {
     if (!confirmar) return;
 
     try {
-        const token = localStorage.getItem('token');
-        await clienteAxios.delete(`/auth/usuario/${id}`, {
-            headers: { Authorization: `Bearer ${token}` }
-        });
+        await desactivarUsuario(id);
 
         // El backend oculta los inactivos: lo quitamos de la tabla.
         setUsuarios(usuarios.filter(u => u.id !== id));

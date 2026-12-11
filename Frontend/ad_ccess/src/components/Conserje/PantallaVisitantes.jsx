@@ -1,9 +1,16 @@
 import React, { useState, useEffect } from 'react';
-import axios from 'axios';
 import { UserPlus, LogOut, ScanLine, Camera, Clock } from 'lucide-react';
 import usePaginacion from '../../hooks/usePaginacion';
 import Paginacion from '../Paginacion';
 import { etiquetaMotivo, claseMotivo } from '../../utils/motivosVisita';
+import {
+    obtenerEstadoParqueadero,
+    listarGestion,
+    registrarEntrada as registrarEntradaAcceso,
+    registrarSalida as registrarSalidaAcceso,
+    buscarPropietario as buscarPropietarioApi,
+} from '../../api/accesoApi';
+import { registrarSalida as registrarSalidaParqueadero } from '../../api/parqueaderoApi';
 
 const PantallaVisitantes = () => {
     const [visitantes, setVisitantes] = useState([]);
@@ -45,14 +52,10 @@ const PantallaVisitantes = () => {
         tipo_vehiculo: 'carro',
     });
 
-    const token = localStorage.getItem('token');
-
     const actualizarCupos = async () => {
         try {
-            const res = await axios.get('http://localhost:4000/api/acceso/estado-parqueadero', {
-                headers: { Authorization: `Bearer ${token}` }
-            });
-            setParqueadero(res.data);
+            const { data } = await obtenerEstadoParqueadero();
+            setParqueadero(data);
         } catch (error) {
             console.error("Error al cargar parqueaderos", error);
         }
@@ -60,10 +63,8 @@ const PantallaVisitantes = () => {
 
     const cargarVisitantesActivos = async () => {
         try {
-            const res = await axios.get('http://localhost:4000/api/acceso/lista-gestion', {
-                headers: { Authorization: `Bearer ${token}` }
-            });
-            setVisitantes(res.data);
+            const { data } = await listarGestion();
+            setVisitantes(data);
         } catch {
             console.error("Error al cargar visitantes");
         }
@@ -109,9 +110,7 @@ const PantallaVisitantes = () => {
         };
 
         try {
-            await axios.post('http://localhost:4000/api/acceso/entrada', datosAEnviar, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
+            await registrarEntradaAcceso(datosAEnviar);
 
             alert("Entrada registrada con éxito");
 
@@ -130,15 +129,11 @@ const PantallaVisitantes = () => {
         try {
             if (registro.fuente === 'movimiento_parqueadero') {
                 // Los vehículos registrados desde Parqueadero se cierran por placa.
-                await axios.post('http://localhost:4000/api/parqueadero/salida', {
+                await registrarSalidaParqueadero({
                     placa: registro.placa_vehiculo,
-                }, {
-                    headers: { Authorization: `Bearer ${token}` }
                 });
             } else {
-                await axios.put(`http://localhost:4000/api/acceso/salida/${registro.id}`, {}, {
-                    headers: { Authorization: `Bearer ${token}` }
-                });
+                await registrarSalidaAcceso(registro.id);
             }
 
             await cargarVisitantesActivos(); // Quita al visitante de la tabla
@@ -162,10 +157,8 @@ const PantallaVisitantes = () => {
         if (termino.length < 2) return setResultadosPropietarios([]);
 
         try {
-            const res = await axios.get(`http://localhost:4000/api/acceso/buscar-propietario?q=${termino}`, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
-            setResultadosPropietarios(res.data);
+            const { data } = await buscarPropietarioApi(termino);
+            setResultadosPropietarios(data);
         } catch {
             console.error("Error buscando propietario");
         }

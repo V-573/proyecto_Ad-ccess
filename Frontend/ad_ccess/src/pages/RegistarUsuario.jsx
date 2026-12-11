@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import Sidebar from '../components/Sidebar';
-import clienteAxios from '../api/axios';
+import { urlArchivo } from '../api/axios';
+import { obtenerUsuario, actualizarUsuario, registrarUsuario } from '../api/usuariosApi';
 
 const RELACIONES_FAMILIARES = [
     'Hijo(a)',
@@ -102,10 +103,7 @@ useEffect(() => {
         if (isEditMode) {
             const cargarDatosUsuario = async () => {
                 try {
-                    const token = localStorage.getItem('token');
-                    const res = await clienteAxios.get(`/auth/usuario/${id}`, {
-                        headers: { Authorization: `Bearer ${token}` }
-                    });
+                    const res = await obtenerUsuario(id);
                     const u = res.data;
 
                     setRolSeleccionado(u.rol);
@@ -119,7 +117,7 @@ useEffect(() => {
                         casa_apto: u.casa_apto || ''
                     });
 
-                    if (u.foto) setPreview(`http://localhost:4000${u.foto}`);
+                    if (u.foto) setPreview(urlArchivo(u.foto));
                     if (u.familiares) {
                         setMiembros(u.familiares.map((f) => ({
                             ...f,
@@ -202,7 +200,7 @@ const handleSubmit = async (e) => {
     if (foto) {
         data.append('foto', foto);
     } else if (isEditMode && preview) {
-        const rutaRelativa = preview.replace('http://localhost:4000', '');
+        const rutaRelativa = preview.startsWith('http') ? new URL(preview).pathname : preview;
         data.append('fotoActual', rutaRelativa);
     }
 
@@ -213,21 +211,12 @@ const handleSubmit = async (e) => {
 
     // --- 3. ENVÍO DE DATOS ---
     try {
-        const token = localStorage.getItem('token');
-        const config = {
-            headers: {
-                Authorization: `Bearer ${token}`,
-                'Content-Type': 'multipart/form-data'
-            }
-        };
-
         if (isEditMode) {
-            await clienteAxios.put(`/auth/usuario/${id}`, data, config);
+            await actualizarUsuario(id, data);
             alert("Usuario actualizado con éxito");
             navigate('/usuarios');
         } else {
-            // await clienteAxios.post('/api/auth/registro-admin', data, config);
-            await clienteAxios.post('/auth/registro-admin', data, config);
+            await registrarUsuario(data);
             alert("Usuario registrado con éxito");
             window.location.reload();
         }

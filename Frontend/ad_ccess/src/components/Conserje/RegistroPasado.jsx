@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import axios from 'axios';
 import usePaginacion from '../../hooks/usePaginacion';
 import Paginacion from '../Paginacion';
 import { etiquetaMotivo } from '../../utils/motivosVisita';
+import { obtenerHistorial } from '../../api/accesoApi';
 
 const ETIQUETAS_ORIGEN = {
     visitante: 'Visita',
@@ -33,15 +33,8 @@ const RegistroPasado = () => {
     useEffect(() => {
         const fetchHistorial = async () => {
             try {
-                const token = localStorage.getItem('token');
-
-                const res = await axios.get('http://localhost:4000/api/acceso/historial', {
-                    headers: {
-                        Authorization: `Bearer ${token}`
-                    }
-                });
-
-                setHistorial(res.data);
+                const { data } = await obtenerHistorial();
+                setHistorial(data);
             } catch (error) {
                 console.error("Error al cargar el historial:", error.response?.data || error.message);
                 if (error.response?.status === 401) {

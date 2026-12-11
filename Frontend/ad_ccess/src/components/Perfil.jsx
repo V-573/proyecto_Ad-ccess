@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import clienteAxios from '../api/axios';
+import { obtenerUsuario } from '../api/usuariosApi';
 import Avatar from './Avatar';
 
 const Perfil = () => {
@@ -17,13 +17,10 @@ const Perfil = () => {
         const obtenerDatosPerfil = async () => {
             try {
                 const storageUser = JSON.parse(localStorage.getItem('usuario'));
-                const token = localStorage.getItem('token');
 
                 if (storageUser?.id) {
-                    const res = await clienteAxios.get(`/auth/usuario/${storageUser.id}`, {
-                        headers: { Authorization: `Bearer ${token}` }
-                    });
-                    setPerfil(res.data);
+                    const { data } = await obtenerUsuario(storageUser.id);
+                    setPerfil(data);
                 }
             } catch (error) {
                 console.error("Error al obtener perfil", error);

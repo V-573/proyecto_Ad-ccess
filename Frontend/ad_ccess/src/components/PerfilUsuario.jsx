@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import clienteAxios from "../api/axios";
+import { obtenerUsuario } from "../api/usuariosApi";
+import { urlArchivo } from "../api/axios";
 import Sidebar from "../components/Sidebar";
 import Avatar from "./Avatar";
 
@@ -20,11 +21,8 @@ const PerfilUsuario = () => {
   const cargarPerfil = useCallback(async () => {
     try {
       setCargando(true);
-      const token = localStorage.getItem("token");
-      const res = await clienteAxios.get(`/auth/usuario/${id}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      setPerfil(res.data);
+      const { data } = await obtenerUsuario(id);
+      setPerfil(data);
     } catch (error) {
       console.error("Error al cargar perfil:", error);
       alert("Error al cargar perfil");
@@ -106,11 +104,7 @@ const PerfilUsuario = () => {
                       className="familiar-card-mini"
                     >
                       <img
-                        src={
-                          f.foto
-                            ? `http://localhost:4000${f.foto}`
-                            : "/default-avatar.png"
-                        }
+                        src={f.foto ? urlArchivo(f.foto) : "/default-avatar.png"}
                         alt={f.nombre}
                         className="foto-familiar-mini"
                       />

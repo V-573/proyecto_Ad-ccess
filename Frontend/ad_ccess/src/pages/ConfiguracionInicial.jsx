@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import clienteAxios from '../api/axios';
+import { configurarInicial } from '../api/usuariosApi';
 
 const ConfiguracionInicial = () => {
     const navigate = useNavigate();
@@ -44,16 +44,7 @@ const ConfiguracionInicial = () => {
         if (foto) dataToSend.append('foto', foto);
 
         try {
-
-
-
-            const token = localStorage.getItem('token');
-            await clienteAxios.post('/auth/configuracion-inicial', dataToSend, {
-                headers: {
-                    'Content-Type': 'multipart/form-data',
-                    Authorization: `Bearer ${token}`
-                }
-            });
+            await configurarInicial(dataToSend);
 
             alert("Configuración guardada con éxito");
             navigate('/dashboard');

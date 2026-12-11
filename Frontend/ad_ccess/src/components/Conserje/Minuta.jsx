@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import clienteAxios from '../../api/axios';
+import { listarMinuta, registrarNovedad } from '../../api/minutaApi';
 import usePaginacion from '../../hooks/usePaginacion';
 import Paginacion from '../Paginacion';
 
@@ -30,11 +30,8 @@ const Minuta = () => {
     // Obtener los registros de la minuta
     const obtenerMinuta = async () => {
         try {
-            const token = localStorage.getItem('token');
-            const respuesta = await clienteAxios.get('/minuta', {
-                headers: { Authorization: `Bearer ${token}` }
-            });
-            setRegistros(respuesta.data);
+            const { data } = await listarMinuta();
+            setRegistros(data);
         } catch (error) {
             console.error("Error al obtener minuta:", error);
         } finally {
@@ -51,15 +48,11 @@ const Minuta = () => {
         if (!nuevaNovedad.trim()) return;
 
         try {
-            const token = localStorage.getItem('token');
-            await clienteAxios.post('/minuta',
-                {
-                    descripcion: nuevaNovedad,
-                    categoria: 'General', // Valor por defecto
-                    importancia: 'NORMAL'  // Valor por defecto
-                },
-                { headers: { Authorization: `Bearer ${token}` } }
-            );
+            await registrarNovedad({
+                descripcion: nuevaNovedad,
+                categoria: 'General', // Valor por defecto
+                importancia: 'NORMAL',  // Valor por defecto
+            });
             setNuevaNovedad('');
             reiniciar();
             await obtenerMinuta();

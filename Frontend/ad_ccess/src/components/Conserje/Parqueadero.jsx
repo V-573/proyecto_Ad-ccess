@@ -187,10 +187,7 @@ const Parqueadero = () => {
         }
 
         try {
-            const { data } = await clienteAxios.get(
-                `/acceso/buscar-propietario?q=${encodeURIComponent(texto.trim())}`,
-                { headers: cabeceras() }
-            );
+            const { data } = await buscarPropietario(texto.trim());
             setResultadosPropietarios(data);
         } catch (error) {
             console.error('Error al buscar propietarios', error);

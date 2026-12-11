@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import axios from 'axios';
 import { Users, LogIn, Clock, Home } from 'lucide-react';
+import { obtenerResumenInicio } from '../../api/accesoApi';
 
 const InicioConserje = () => {
     const [resumen, setResumen] = useState({ total_presentes: 0, visitantes: [] });
@@ -8,14 +8,11 @@ const InicioConserje = () => {
 
     const cargarResumen = async () => {
         try {
-            const token = localStorage.getItem('token');
-            const response = await axios.get('http://localhost:4000/api/acceso/resumen-inicio', {
-                headers: { Authorization: `Bearer ${token}` }
-            });
-            setResumen(response.data);
-            setLoading(false);
+            const { data } = await obtenerResumenInicio();
+            setResumen(data);
         } catch (error) {
             console.error("Error al cargar resumen", error);
+        } finally {
             setLoading(false);
         }
     };
