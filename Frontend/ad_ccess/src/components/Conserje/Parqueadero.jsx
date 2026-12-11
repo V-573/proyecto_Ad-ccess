@@ -134,7 +134,6 @@ const Parqueadero = () => {
                 {tab === 'dentro' ? (
                     <ParqueaderoVehiculosTable
                         esAdmin={esAdmin}
-                        vehiculosFiltrados={vehiculosFiltrados}
                         pagVehiculos={pagVehiculos}
                         busquedaVehiculos={busquedaVehiculos}
                         setBusquedaVehiculos={setBusquedaVehiculos}

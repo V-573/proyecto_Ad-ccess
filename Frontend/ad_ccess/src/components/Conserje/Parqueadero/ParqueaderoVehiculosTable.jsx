@@ -3,7 +3,6 @@ import { DIAS, ETIQUETAS_ESTADO, ETIQUETAS_TIPO, diasVehiculo } from '../../../h
 
 const ParqueaderoVehiculosTable = ({
     esAdmin,
-    vehiculosFiltrados,
     pagVehiculos,
     busquedaVehiculos,
     setBusquedaVehiculos,

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React from "react";
 import { useLocation } from "react-router-dom";
 import Sidebar from "../components/Sidebar";
 import InicioConserje from "../components/Conserje/InicioConcerje.jsx"; // Asegúrate de que la ruta sea correcta
@@ -47,20 +47,10 @@ const ResumenAdmin = () => (
 const Dashboard = () => {
   const location = useLocation();
   // 1. Estados y Datos de Usuario
-  const [vistaActual, setVistaActual] = useState("inicio");
   const userRaw = localStorage.getItem("usuario");
   const user = userRaw ? JSON.parse(userRaw) : null;
-
-  useEffect(() => {
-    // Mapeamos la ruta de la URL al nombre de la vista interna
-    const path = location.pathname.replace("/", ""); // quita la barra diagonal
-
-    if (path === "dashboard" || path === "") {
-      setVistaActual("inicio");
-    } else {
-      setVistaActual(path); // 'visitantes', 'minuta', 'parqueadero', etc.
-    }
-  }, [location]);
+  const path = location.pathname.replace("/", ""); // quita la barra diagonal
+  const vistaActual = (path === "dashboard" || path === "") ? "inicio" : path;
 
   // 2. Formateador de Rol
   const formatRol = (rol) => {
@@ -138,8 +128,7 @@ const Dashboard = () => {
 
   return (
     <div className="page-container">
-      {/* Sidebar recibe la función para cambiar de vista si es conserje */}
-      <Sidebar setVista={setVistaActual} />
+      <Sidebar />
 
       <main className="layout-content">
         <div className="dashboard-content">

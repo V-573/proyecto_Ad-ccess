@@ -91,13 +91,14 @@ const useRegistroUsuario = () => {
     const [vehiculos, setVehiculos] = useState([]);
     const [nuevoVehiculo, setNuevoVehiculo] = useState(VEHICULO_INICIAL);
 
-    useEffect(() => {
-        if (rolSeleccionado !== 'propietario') {
+    const cambiarRol = (rol) => {
+        setRolSeleccionado(rol);
+        if (rol !== 'propietario') {
             setMiembros([]);
             setVehiculos([]);
             setFormData(prev => ({ ...prev, casa_apto: '' }));
         }
-    }, [rolSeleccionado]);
+    };
 
     useEffect(() => {
         if (!isEditMode) return;
@@ -225,7 +226,7 @@ const useRegistroUsuario = () => {
             } else {
                 await registrarUsuario(data);
                 notifySuccess('Usuario registrado con éxito');
-                window.location.reload();
+                navigate('/usuarios');
             }
         } catch (error) {
             console.error(error);
@@ -236,7 +237,7 @@ const useRegistroUsuario = () => {
     return {
         isEditMode,
         rolSeleccionado,
-        setRolSeleccionado,
+        setRolSeleccionado: cambiarRol,
         formData,
         preview,
         miembros,

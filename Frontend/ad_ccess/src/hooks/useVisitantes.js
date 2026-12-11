@@ -58,9 +58,23 @@ const useVisitantes = () => {
     }, []);
 
     useEffect(() => {
-        cargarVisitantesActivos();
-        actualizarCupos();
-    }, [cargarVisitantesActivos, actualizarCupos]);
+        let activo = true;
+        const cargarInicial = async () => {
+            try {
+                const [resGestion, resParqueadero] = await Promise.all([
+                    listarGestion(),
+                    obtenerEstadoParqueadero(),
+                ]);
+                if (!activo) return;
+                setVisitantes(resGestion.data);
+                setParqueadero(resParqueadero.data);
+            } catch (error) {
+                console.error('Error al cargar datos de visitantes', error);
+            }
+        };
+        cargarInicial();
+        return () => { activo = false; };
+    }, []);
 
     const seleccionarPropietario = (p) => {
         setNuevoVisitante((prev) => ({
