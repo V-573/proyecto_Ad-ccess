@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { listarGestion } from '../api/accesoApi';
 import usePaginacion from '../hooks/usePaginacion';
 import Paginacion from './Paginacion';
+import { formatearFechaHora } from '../utils/fecha';
 
 const Visitantes = () => {
     const [visitantes, setVisitantes] = useState([]);
@@ -79,7 +80,7 @@ const Visitantes = () => {
                                             </>
                                         ) : 'Peatón'}
                                     </td>
-                                    <td>{v.fecha_entrada ? new Date(v.fecha_entrada).toLocaleString() : 'Sin fecha'}</td>
+                                    <td>{formatearFechaHora(v.fecha_entrada) || 'Sin fecha'}</td>
                                 </tr>
                             );
                         })

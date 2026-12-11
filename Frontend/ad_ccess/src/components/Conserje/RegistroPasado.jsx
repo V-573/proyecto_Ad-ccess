@@ -3,16 +3,13 @@ import usePaginacion from '../../hooks/usePaginacion';
 import Paginacion from '../Paginacion';
 import { etiquetaMotivo } from '../../utils/motivosVisita';
 import { obtenerHistorial } from '../../api/accesoApi';
+import { formatearFechaHora } from '../../utils/fecha';
 
 const ETIQUETAS_ORIGEN = {
     visitante: 'Visita',
     propietario: 'Propietario',
     externo: 'Externo',
 };
-
-const formatearFecha = (fecha) => (
-    fecha ? new Date(fecha).toLocaleString() : null
-);
 
 const RegistroPasado = () => {
     const [historial, setHistorial] = useState([]);
@@ -99,17 +96,17 @@ const RegistroPasado = () => {
                                             </>
                                         ) : (v.visitado_nombre || 'Administración')}
                                     </td>
-                                    <td>{formatearFecha(v.fecha_entrada)}</td>
+                                    <td>{formatearFechaHora(v.fecha_entrada)}</td>
                                     <td>
                                         {v.fecha_salida ? (
-                                            formatearFecha(v.fecha_salida)
+                                            formatearFechaHora(v.fecha_salida)
                                         ) : (
                                             <span className="historial-en-edificio">Dentro</span>
                                         )}
                                         {v.origen === 'visitante' && v.placa_vehiculo && (
                                             <span className="historial-sub">
                                                 Vehículo: {v.fecha_salida_vehiculo
-                                                    ? formatearFecha(v.fecha_salida_vehiculo)
+                                                    ? formatearFechaHora(v.fecha_salida_vehiculo)
                                                     : 'Dentro'}
                                             </span>
                                         )}

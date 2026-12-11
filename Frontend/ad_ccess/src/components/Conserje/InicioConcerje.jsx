@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Users, LogIn, Clock, Home } from 'lucide-react';
 import { obtenerResumenInicio } from '../../api/accesoApi';
+import { formatearHora } from '../../utils/fecha';
 
 const InicioConserje = () => {
     const [resumen, setResumen] = useState({ total_presentes: 0, visitantes: [] });
@@ -84,7 +85,7 @@ const InicioConserje = () => {
                                         <td>
                                             <div className="inicio-hora">
                                                 <Clock size={14} />
-                                                {new Date(v.fecha_entrada).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                                {formatearHora(v.fecha_entrada) || '—'}
                                             </div>
                                         </td>
                                     </tr>

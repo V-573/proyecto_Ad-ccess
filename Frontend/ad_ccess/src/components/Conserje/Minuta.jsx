@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { listarMinuta, registrarNovedad } from '../../api/minutaApi';
 import usePaginacion from '../../hooks/usePaginacion';
 import Paginacion from '../Paginacion';
+import { formatearFechaHora } from '../../utils/fecha';
 
 const Minuta = () => {
     const [registros, setRegistros] = useState([]);
@@ -104,7 +105,7 @@ const Minuta = () => {
                             registrosPagina.map((reg) => (
                                 <tr key={reg.id} className="fila">
                                     <td style={{ whiteSpace: 'nowrap' }}>
-                                        {new Date(reg.fecha).toLocaleString()}
+                                        {formatearFechaHora(reg.fecha) || '—'}
                                     </td>
                                     <td><strong>{reg.nombre_conserje}</strong></td>
                                     <td className="minuta-descripcion">{reg.descripcion}</td>

@@ -9,6 +9,8 @@ import {
     actualizarVehiculo as actualizarVehiculoApi,
 } from '../api/parqueaderoApi';
 import { buscarPropietario as buscarPropietarioApi } from '../api/accesoApi';
+import { formatearFechaHora } from '../utils/fecha';
+import { normalizarPlaca } from '../utils/placa';
 
 export const DIAS = [
     { valor: 1, label: 'L' },
@@ -64,12 +66,8 @@ export const ESTADO_INICIAL = {
 
 export const MENSAJE_SIN_CUPO = 'No se puede registrar el ingreso porque no hay cupo disponible para parqueadero vehicular.';
 
-export const normalizarPlaca = (placa) => (placa || '').toUpperCase().replace(/\s+/g, '').trim();
-
-export const formatearFecha = (fecha) => {
-    if (!fecha) return '—';
-    return new Date(fecha).toLocaleString();
-};
+export { normalizarPlaca };
+export const formatearFecha = (fecha) => formatearFechaHora(fecha) || '—';
 
 export const diasVehiculo = (vehiculo) => (
     vehiculo.dias_parqueadero.length > 0
