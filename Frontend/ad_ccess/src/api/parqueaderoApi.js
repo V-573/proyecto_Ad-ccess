@@ -22,5 +22,5 @@ export const registrarSalida = (datos) =>
 export const actualizarCapacidad = (datos) =>
     clienteAxios.patch('/parqueadero/capacidad', datos);
 
-export const actualizarRotacion = (vehiculoId, datos) =>
-    clienteAxios.patch(`/parqueadero/vehiculos/${vehiculoId}/rotacion`, datos);
+export const actualizarVehiculo = (vehiculoId, datos) =>
+    clienteAxios.patch(`/parqueadero/vehiculos/${vehiculoId}`, datos);
