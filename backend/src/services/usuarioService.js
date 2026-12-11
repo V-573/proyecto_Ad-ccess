@@ -234,7 +234,8 @@ export const actualizar = async (id, datos, archivos) => {
 
     const valorCasa = (rol === 'propietario' && casa_apto?.trim()) ? casa_apto : null;
 
-    let rutaFoto = fotoActual || null;
+    // fotoActual: campo enviado por el frontend al editar sin cambiar imagen.
+    let rutaFoto = fotoActual || (typeof datos.foto === 'string' ? datos.foto : null);
     if (archivos && archivos['foto']) {
         rutaFoto = `/uploads/${archivos['foto'][0].filename}`;
     }

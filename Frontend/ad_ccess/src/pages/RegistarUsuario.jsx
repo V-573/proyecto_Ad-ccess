@@ -203,7 +203,7 @@ const handleSubmit = async (e) => {
         data.append('foto', foto);
     } else if (isEditMode && preview) {
         const rutaRelativa = preview.replace('http://localhost:4000', '');
-        data.append('foto', rutaRelativa);
+        data.append('fotoActual', rutaRelativa);
     }
 
     // Solo enviar password si existe
@@ -275,7 +275,7 @@ const handleSubmit = async (e) => {
                                 <input type="text" name="nombre_completo" value={formData.nombre_completo} placeholder="Nombre Completo" className="input" onChange={handleChange} required />
                                 <input type="text" name="identificacion" value={formData.identificacion} placeholder="Identificación" className="input" onChange={handleChange} required />
                                 <input type="email" name="email" value={formData.email} placeholder="Correo electrónico" className="input" onChange={handleChange} required />
-                                <input type="tel" name="telefono" placeholder="Numero de telefono" className="input" onChange={handleChange} required />
+                                <input type="tel" name="telefono" value={formData.telefono} placeholder="Numero de telefono" className="input" onChange={handleChange} required />
                             </div>
                         </section>
 
