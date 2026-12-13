@@ -13,6 +13,14 @@ services:
       - "${DB_PORT}:5432"
     volumes:
       - db_data:/var/lib/postgresql/data
+    healthcheck:
+      # -h 127.0.0.1 evita dar "healthy" durante la inicialización temporal
+      # (el servidor de init no escucha por TCP).
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
 
   backend:
     build: ./backend
@@ -28,9 +36,28 @@ services:
       # y no 'localhost', sin tener que cambiar tu archivo .env original.
       DB_HOST: db
     depends_on:
-      - db
+      db:
+        condition: service_healthy
+
+  # Crea el administrador inicial si la base aún no tiene ninguno.
+  seed:
+    build: ./backend
+    container_name: ad_ccess_seed
+    restart: "no"
+    env_file:
+      - ./backend/.env
+    environment:
+      DB_HOST: db
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["npm", "run", "seed"]
+
   frontend:
-      build: ./Frontend/ad_ccess
+      build:
+        context: ./Frontend/ad_ccess
+        args:
+          VITE_API_URL: ${VITE_API_URL:-http://localhost:4000/api}
       container_name: ad_ccess_frontend
       restart: always
       ports:

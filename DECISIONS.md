@@ -83,3 +83,18 @@
 ## 2026-12-09 — Local primero, nube después
 - Decisión: configuración por variables de entorno y SQL aislado en repositories.
 - Motivo: permitir migrar a Postgres gestionado sin reescribir lógica.
+
+## 2026-12-13 — Distribución sin datos de prueba
+- Decisión: el repositorio incluye esquema (`db_distribucion/esquema.sql`), migraciones y un seed de administrador; no incluye usuarios, visitas, vehículos, minuta ni fotos de prueba.
+- Motivo: permitir instalar el proyecto sin exponer datos personales y sin arrastrar información desechable.
+- Consecuencia: el primer administrador se crea con `ADMIN_*` (`backend/seed.js`) y el resto de datos se genera desde la aplicación.
+
+## 2026-12-13 — Migraciones automáticas en Docker
+- Decisión: la imagen de PostgreSQL copia el esquema y ejecuta `db_distribucion/migraciones/*.sql` en orden alfabético; los archivos usan prefijo numérico (`_01_`, `_02_`, `_03_`).
+- Motivo: evitar que una instalación nueva quede sin tablas o columnas y evitar dependencias rotas por orden.
+- Límite: los scripts de inicialización solo corren con el volumen vacío; en bases existentes las migraciones se aplican manualmente.
+
+## 2026-12-13 — Imágenes sin secretos ni archivos locales
+- Decisión: `backend/.dockerignore` y `Frontend/ad_ccess/.dockerignore` excluyen `.env`, `node_modules`, `dist` y `uploads`.
+- Motivo: no hornear credenciales, fotos ni dependencias locales dentro de las imágenes.
+- Consecuencia: los valores se inyectan con `env_file`/`environment` y los uploads se crean en tiempo de ejecución.
