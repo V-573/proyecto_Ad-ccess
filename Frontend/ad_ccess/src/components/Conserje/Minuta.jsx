@@ -1,7 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import clienteAxios from '../../api/axios';
+import { listarMinuta, registrarNovedad } from '../../api/minutaApi';
 import usePaginacion from '../../hooks/usePaginacion';
 import Paginacion from '../Paginacion';
+import { formatearFechaHora } from '../../utils/fecha';
+import { getApiErrorMessage } from '../../utils/apiError';
+import { notifyError, notifySuccess } from '../../utils/feedback';
 
 const Minuta = () => {
     const [registros, setRegistros] = useState([]);
@@ -30,11 +33,8 @@ const Minuta = () => {
     // Obtener los registros de la minuta
     const obtenerMinuta = async () => {
         try {
-            const token = localStorage.getItem('token');
-            const respuesta = await clienteAxios.get('/minuta', {
-                headers: { Authorization: `Bearer ${token}` }
-            });
-            setRegistros(respuesta.data);
+            const { data } = await listarMinuta();
+            setRegistros(data);
         } catch (error) {
             console.error("Error al obtener minuta:", error);
         } finally {
@@ -51,21 +51,17 @@ const Minuta = () => {
         if (!nuevaNovedad.trim()) return;
 
         try {
-            const token = localStorage.getItem('token');
-            await clienteAxios.post('/minuta',
-                {
-                    descripcion: nuevaNovedad,
-                    categoria: 'General', // Valor por defecto
-                    importancia: 'NORMAL'  // Valor por defecto
-                },
-                { headers: { Authorization: `Bearer ${token}` } }
-            );
+            await registrarNovedad({
+                descripcion: nuevaNovedad,
+                categoria: 'General', // Valor por defecto
+                importancia: 'NORMAL',  // Valor por defecto
+            });
             setNuevaNovedad('');
             reiniciar();
             await obtenerMinuta();
-            alert("Novedad registrada");
-        } catch {
-            alert("Error al registrar");
+            notifySuccess("Novedad registrada");
+        } catch (error) {
+            notifyError(getApiErrorMessage(error, "Error al registrar"));
         }
     };
 
@@ -111,7 +107,7 @@ const Minuta = () => {
                             registrosPagina.map((reg) => (
                                 <tr key={reg.id} className="fila">
                                     <td style={{ whiteSpace: 'nowrap' }}>
-                                        {new Date(reg.fecha).toLocaleString()}
+                                        {formatearFechaHora(reg.fecha) || '—'}
                                     </td>
                                     <td><strong>{reg.nombre_conserje}</strong></td>
                                     <td className="minuta-descripcion">{reg.descripcion}</td>

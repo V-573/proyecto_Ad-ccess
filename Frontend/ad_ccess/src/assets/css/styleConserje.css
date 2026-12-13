@@ -185,7 +185,7 @@
 
 .visitantes-grid {
   display: grid;
-  grid-template-columns: minmax(320px, 400px) minmax(0, 1fr);
+  grid-template-columns: 1fr;
   gap: 2rem;
   align-items: start;
 }
@@ -196,18 +196,19 @@
   border: 1px solid var(--panel-border);
   border-radius: 1.2rem;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
-  padding: 2.4rem;
+  padding: 2rem;
+  min-width: 0;
 }
 
 .visitantes-tabla-card {
-  min-height: 420px;
+  min-height: 0;
 }
 
 .visitantes-card-title {
   display: flex;
   align-items: center;
   gap: 1rem;
-  margin-bottom: 2rem;
+  margin: 0 0 1.6rem 0;
   font-size: 1.7rem;
   color: var(--text-main);
 }
@@ -218,19 +219,107 @@
   gap: 1.4rem;
 }
 
+.visitantes-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.2rem;
+  align-items: stretch;
+}
+
+.visitantes-form-seccion {
+  padding: 1.4rem;
+  border: 1px solid var(--panel-border);
+  border-radius: 1rem;
+  background-color: rgba(255, 255, 255, 0.025);
+  min-width: 0;
+}
+
+.visitantes-seccion-titulo {
+  margin: 0 0 1rem 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #9fb0bf;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.visitantes-campos-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem 1.2rem;
+}
+
+.visitantes-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.visitantes-label {
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: #dbe5ee;
+}
+
 .visitantes-input {
   width: 100%;
-  padding: 1rem 1.2rem;
+  min-height: 4.2rem;
+  padding: 0.9rem 1.1rem;
   border: 1px solid #d5dbe3;
-  border-radius: 0.6rem;
-  background-color: #ffffff;
+  border-radius: 0.8rem;
+  font-size: 1.35rem;
   color: #101a23;
-  font-size: 1.45rem;
+  background-color: #ffffff;
+  outline: none;
+  box-sizing: border-box;
 }
 
 .visitantes-input:focus {
-  outline: 2px solid rgba(52, 152, 219, 0.5);
-  border-color: var(--accent);
+  border-color: #4f83b7;
+  outline: 2px solid rgba(52, 152, 219, 0.2);
+}
+
+.visitantes-cedula-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.8rem;
+  align-items: stretch;
+}
+
+.visitantes-btn-scan {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-height: 4.2rem;
+  padding: 0 1.1rem;
+  border: 1px dashed #6b7c8d;
+  border-radius: 0.8rem;
+  background-color: rgba(148, 163, 184, 0.1);
+  color: #aebccc;
+  font-size: 1.2rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: not-allowed;
+}
+
+.visitantes-ayuda {
+  font-size: 1.1rem;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.visitantes-ayuda--ok {
+  color: #86efac;
+}
+
+.visitantes-ayuda--bloque {
+  margin: 0.8rem 0 0;
+}
+
+.visitantes-ayuda--acciones {
+  margin: 0;
 }
 
 .visitantes-buscador {
@@ -239,13 +328,12 @@
 
 .visitantes-dropdown {
   position: absolute;
-  top: 100%;
+  top: calc(100% + 0.4rem);
   left: 0;
   width: 100%;
-  margin-top: 0.4rem;
   background-color: #ffffff;
   border: 1px solid #d5dbe3;
-  border-radius: 0.6rem;
+  border-radius: 0.8rem;
   max-height: 180px;
   overflow-y: auto;
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25);
@@ -256,7 +344,7 @@
   padding: 1rem 1.2rem;
   border-bottom: 1px solid #eef1f5;
   color: #101a23;
-  font-size: 1.35rem;
+  font-size: 1.3rem;
   cursor: pointer;
 }
 
@@ -268,38 +356,182 @@
   border-bottom: none;
 }
 
-.visitantes-vehiculo {
-  padding: 1.2rem;
-  border: 1px solid var(--panel-border);
+.visitantes-destino-fijo {
+  margin-top: 1rem;
+  padding: 1rem 1.2rem;
+  border: 1px solid rgba(96, 165, 250, 0.35);
   border-radius: 0.8rem;
+  background-color: rgba(59, 130, 246, 0.1);
+  color: #dbeafe;
+  font-size: 1.3rem;
+  line-height: 1.5;
+}
+
+.visitantes-destino-fijo span {
+  display: block;
+  margin-top: 0.3rem;
+  color: #a9bac8;
+  font-size: 1.15rem;
+}
+
+.visitantes-vehiculo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
 }
 
 .visitantes-checkbox {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 1rem;
-  font-size: 1.4rem;
+  gap: 0.8rem;
+  font-size: 1.35rem;
   color: var(--text-main);
   cursor: pointer;
 }
 
-.visitantes-placa {
+.visitantes-chip-alerta {
+  padding: 0.2rem 0.7rem;
+  border-radius: 999px;
+  background-color: rgba(239, 68, 68, 0.14);
+  color: #fca5a5;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.visitantes-vehiculo-campos {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr);
+  gap: 1rem 1.2rem;
   margin-top: 1rem;
+}
+
+.visitantes-placa {
   text-align: center;
   font-weight: 700;
   letter-spacing: 0.1em;
-  border-color: var(--accent);
+  border-color: #8ab4db;
+  text-transform: uppercase;
+}
+
+.visitantes-aviso {
+  display: block;
+  margin-top: 0.8rem;
+  font-size: 1.15rem;
+  color: #9aa7b4;
+}
+
+.visitantes-aviso--error {
+  color: #f87171;
+}
+
+.visitantes-foto-seccion {
+  display: flex;
+  flex-direction: column;
+}
+
+.visitantes-foto-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.visitantes-foto-header .visitantes-seccion-titulo {
+  margin: 0;
+}
+
+.visitantes-badge-proximo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  background-color: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  color: #fbbf24;
+  font-size: 1.05rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.visitantes-foto-cuerpo {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr);
+  gap: 1.2rem;
+  align-items: start;
+}
+
+.visitantes-foto-placeholder {
+  width: 140px;
+  min-height: 150px;
+  border: 1px dashed #607487;
+  border-radius: 1rem;
+  background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.01));
+  color: #90a2b2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+  text-align: center;
+  padding: 1rem;
+  box-sizing: border-box;
+}
+
+.visitantes-foto-placeholder span {
+  font-size: 1.2rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.visitantes-foto-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  min-width: 0;
+}
+
+.visitantes-foto-texto {
+  margin: 0;
+  font-size: 1.2rem;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+
+.visitantes-btn-foto {
+  width: fit-content;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+  padding: 0.85rem 1.2rem;
+  border: 1px solid #5f7285;
+  border-radius: 0.8rem;
+  background-color: rgba(148, 163, 184, 0.08);
+  color: #aebccc;
+  font-size: 1.25rem;
+  font-weight: 600;
+  cursor: not-allowed;
+}
+
+.visitantes-form-acciones {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.2rem;
+  padding-top: 0.2rem;
 }
 
 .visitantes-btn-primary {
-  width: 100%;
-  padding: 1.2rem;
+  min-width: 220px;
+  padding: 1.1rem 2rem;
   border: none;
   border-radius: 0.8rem;
   background-color: #2563eb;
   color: #ffffff;
   font-weight: 700;
-  font-size: 1.5rem;
+  font-size: 1.45rem;
   cursor: pointer;
   transition: background-color 0.2s ease;
 }
@@ -345,7 +577,67 @@
 }
 
 .visitantes-sub {
+  display: block;
+  margin-top: 0.2rem;
   font-size: 1.1rem;
+  color: var(--text-muted);
+}
+
+.visitantes-tipo {
+  display: inline-block;
+  padding: 0.25rem 0.7rem;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  font-size: 1.1rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.visitantes-tipo--personal {
+  background-color: rgba(59, 130, 246, 0.15);
+  border-color: rgba(59, 130, 246, 0.35);
+  color: #60a5fa;
+}
+
+.visitantes-tipo--domicilio {
+  background-color: rgba(245, 158, 11, 0.15);
+  border-color: rgba(245, 158, 11, 0.35);
+  color: #fbbf24;
+}
+
+.visitantes-tipo--mantenimiento {
+  background-color: rgba(34, 197, 94, 0.15);
+  border-color: rgba(34, 197, 94, 0.35);
+  color: #4ade80;
+}
+
+.visitantes-tipo--trabajador {
+  background-color: rgba(148, 163, 184, 0.15);
+  border-color: rgba(148, 163, 184, 0.35);
+  color: #cbd5e1;
+}
+
+.visitantes-tipo--administracion {
+  background-color: rgba(168, 85, 247, 0.15);
+  border-color: rgba(168, 85, 247, 0.35);
+  color: #d8b4fe;
+}
+
+.visitantes-tipo--propietario {
+  background-color: rgba(59, 130, 246, 0.15);
+  border-color: rgba(59, 130, 246, 0.35);
+  color: #60a5fa;
+}
+
+.visitantes-tipo--externo {
+  background-color: rgba(245, 158, 11, 0.15);
+  border-color: rgba(245, 158, 11, 0.35);
+  color: #fbbf24;
+}
+
+.visitantes-tipo--otro {
+  background-color: rgba(148, 163, 184, 0.12);
+  border-color: var(--panel-border);
   color: var(--text-muted);
 }
 
@@ -610,4 +902,41 @@
   gap: 0.6rem;
   font-size: 1.4rem;
   color: var(--text-muted);
+}
+
+@media (max-width: 1200px) {
+  .visitantes-form-grid,
+  .visitantes-campos-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .visitantes-cedula-row,
+  .visitantes-vehiculo-campos,
+  .visitantes-foto-cuerpo {
+    grid-template-columns: 1fr;
+  }
+
+  .visitantes-btn-scan,
+  .visitantes-btn-foto,
+  .visitantes-btn-primary {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .visitantes-form-acciones {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .visitantes-foto-placeholder {
+    width: 100%;
+    min-height: 150px;
+  }
+
+  .visitantes-foto-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
 }

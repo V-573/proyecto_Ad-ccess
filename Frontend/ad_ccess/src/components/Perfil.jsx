@@ -1,22 +1,26 @@
 import React, { useEffect, useState } from 'react';
-import clienteAxios from '../api/axios';
+import { obtenerUsuario } from '../api/usuariosApi';
 import Avatar from './Avatar';
 
 const Perfil = () => {
     const [perfil, setPerfil] = useState(null);
     const [cargando, setCargando] = useState(true);
 
+    const ESTADOS_PARQUEADERO = {
+        habilitado: 'Parqueadero habilitado hoy',
+        siempre: 'Parqueadero habilitado todos los días',
+        fuera_turno: 'Fuera de turno hoy',
+        desactivado: 'Desactivado por administración',
+    };
+
     useEffect(() => {
         const obtenerDatosPerfil = async () => {
             try {
                 const storageUser = JSON.parse(localStorage.getItem('usuario'));
-                const token = localStorage.getItem('token');
 
                 if (storageUser?.id) {
-                    const res = await clienteAxios.get(`/auth/usuario/${storageUser.id}`, {
-                        headers: { Authorization: `Bearer ${token}` }
-                    });
-                    setPerfil(res.data);
+                    const { data } = await obtenerUsuario(storageUser.id);
+                    setPerfil(data);
                 }
             } catch (error) {
                 console.error("Error al obtener perfil", error);
@@ -58,6 +62,29 @@ const Perfil = () => {
                 </div>
             </div>
 
+            {perfil.rol === 'admin' && (
+                <div className="perfil-seccion">
+                    <h3>Información del conjunto residencial</h3>
+                    <div className="perfil-unidad-grid">
+                        <div className="perfil-unidad-item">
+                            <span className="perfil-unidad-label">Nombre del conjunto</span>
+                            <strong className="perfil-unidad-valor">{perfil.unidad?.nombre || 'No registrado'}</strong>
+                        </div>
+                        <div className="perfil-unidad-item">
+                            <span className="perfil-unidad-label">Cantidad de casas</span>
+                            <strong className="perfil-unidad-valor">{perfil.unidad?.num_casas ?? 0}</strong>
+                        </div>
+                        <div className="perfil-unidad-item">
+                            <span className="perfil-unidad-label">Carros de propietarios</span>
+                            <strong className="perfil-unidad-valor">{perfil.unidad?.carros_propietarios ?? 0}</strong>
+                            <span className="perfil-unidad-detalle">
+                                Motos: {perfil.unidad?.motos_propietarios ?? 0} · Total vehículos: {perfil.unidad?.total_vehiculos_propietarios ?? 0}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            )}
+
             {perfil.rol === 'propietario' && (
                 <div className="perfil-seccion">
                     <h3>Mi Grupo Familiar</h3>
@@ -82,6 +109,32 @@ const Perfil = () => {
                         </div>
                     ) : (
                         <p className="perfil-vacio">No hay integrantes registrados.</p>
+                    )}
+                </div>
+            )}
+
+            {perfil.rol === 'propietario' && (
+                <div className="perfil-seccion">
+                    <h3>Mis Vehículos</h3>
+
+                    {perfil.vehiculos?.length > 0 ? (
+                        <ul className="vehiculos-lista">
+                            {perfil.vehiculos.map((vehiculo) => (
+                                <li key={vehiculo.id || vehiculo.placa} className="vehiculo-item">
+                                    <div className="vehiculo-datos">
+                                        <strong>{vehiculo.placa}</strong>
+                                        <span>
+                                            {vehiculo.tipo === 'moto' ? 'Moto' : 'Carro'} · {vehiculo.color || 'Sin color'}
+                                        </span>
+                                    </div>
+                                    <span className={`vehiculo-estado vehiculo-estado--${vehiculo.estado_parqueadero || 'desactivado'}`}>
+                                        {ESTADOS_PARQUEADERO[vehiculo.estado_parqueadero] || 'Sin estado'}
+                                    </span>
+                                </li>
+                            ))}
+                        </ul>
+                    ) : (
+                        <p className="perfil-vacio">No hay vehículos registrados.</p>
                     )}
                 </div>
             )}

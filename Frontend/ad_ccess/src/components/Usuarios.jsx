@@ -1,8 +1,12 @@
 import { useEffect, useState } from 'react';
 import Sidebar from '../components/Sidebar';
-import clienteAxios from '../api/axios';
+import { listarUsuarios, desactivarUsuario } from '../api/usuariosApi';
 import { useNavigate, Link } from 'react-router-dom'; // 1. Importar
 import Avatar from './Avatar';
+import usePaginacion from '../hooks/usePaginacion';
+import Paginacion from './Paginacion';
+import { getApiErrorMessage } from '../utils/apiError';
+import { confirmAction, notifyError, notifySuccess } from '../utils/feedback';
 
 
 const Usuarios = () => {
@@ -11,6 +15,19 @@ const Usuarios = () => {
     const [usuarios, setUsuarios] = useState([]);
     const [cargando, setCargando] = useState(true);
     const navigate = useNavigate(); // 2. Inicializar
+
+    const {
+        paginaActual,
+        totalPaginas,
+        totalRegistros,
+        indiceInicio,
+        indiceFin,
+        datosPagina: usuariosPagina,
+        paginasVisibles,
+        irAPagina,
+        anterior,
+        siguiente,
+    } = usePaginacion(usuarios);
 
     const handleNuevoUsuario = () => {
         // Aquí podrías poner lógica extra si quisieras
@@ -21,11 +38,8 @@ const Usuarios = () => {
     useEffect(() => {
         const obtenerUsuarios = async () => {
             try {
-                const token = localStorage.getItem('token');
-                const respuesta = await clienteAxios.get('/auth/usuarios', {
-                    headers: { Authorization: `Bearer ${token}` }
-                });
-                setUsuarios(respuesta.data);
+                const { data } = await listarUsuarios();
+                setUsuarios(data);
             } catch (error) {
                 console.error("Error al obtener usuarios:", error);
             } finally {
@@ -37,22 +51,21 @@ const Usuarios = () => {
 
 
 
-    const eliminarUser = async (id, nombre) => {
-    const confirmar = window.confirm(`¿Estás seguro de eliminar a ${nombre}?`);
+    const desactivarUser = async (id, nombre) => {
+    const confirmar = confirmAction(
+        `¿Desactivar a ${nombre}? El historial de visitas y minuta se conservará.`
+    );
     if (!confirmar) return;
 
     try {
-        const token = localStorage.getItem('token');
-        await clienteAxios.delete(`/auth/usuario/${id}`, {
-            headers: { Authorization: `Bearer ${token}` }
-        });
-        
-        // Actualizar el estado para que desaparezca de la tabla inmediatamente
+        await desactivarUsuario(id);
+
+        // El backend oculta los inactivos: lo quitamos de la tabla.
         setUsuarios(usuarios.filter(u => u.id !== id));
-        alert("Usuario eliminado");
+        notifySuccess("Usuario desactivado");
     } catch (error) {
         console.error(error);
-        alert("No se pudo eliminar el usuario");
+        notifyError(getApiErrorMessage(error, "No se pudo desactivar el usuario"));
     }
 };
     return (
@@ -88,7 +101,7 @@ const Usuarios = () => {
                                 {cargando ? (
                                     <tr><td colSpan="5" style={{ padding: '2rem', textAlign: 'center' }}>Cargando datos...</td></tr>
                                 ) : (
-                                    usuarios.map((usuario) => (
+                                    usuariosPagina.map((usuario) => (
                                         <tr key={usuario.id} className="fila">
                                             <td className="celda celda-nombre">
                                               
@@ -130,12 +143,11 @@ const Usuarios = () => {
                                                 
                                                     <button
                                                         className="delete-link"
-                                                        title="Eliminar"
-                                      
-                                                        onClick={() => eliminarUser(usuario.id, usuario.nombre_completo)}
+                                                        title="Desactivar"
+                                                        onClick={() => desactivarUser(usuario.id, usuario.nombre_completo)}
                                                         style={{ border: 'none', background: 'none', cursor: 'pointer' }}
                                                     >
-                                                        <i className="ph ph-trash"></i>
+                                                        <i className="ph ph-user-minus"></i>
                                                     </button>
                                                   
                                                 </div>
@@ -146,6 +158,19 @@ const Usuarios = () => {
                             </tbody>
                         </table>
                     </div>
+
+                    <Paginacion
+                        paginaActual={paginaActual}
+                        totalPaginas={totalPaginas}
+                        totalRegistros={totalRegistros}
+                        indiceInicio={indiceInicio}
+                        indiceFin={indiceFin}
+                        paginasVisibles={paginasVisibles}
+                        irAPagina={irAPagina}
+                        anterior={anterior}
+                        siguiente={siguiente}
+                        etiqueta="usuarios"
+                    />
                 </div>
             </main>
         </div>

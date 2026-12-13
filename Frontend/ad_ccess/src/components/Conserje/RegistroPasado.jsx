@@ -1,7 +1,17 @@
 import React, { useEffect, useState } from 'react';
-import axios from 'axios';
 import usePaginacion from '../../hooks/usePaginacion';
 import Paginacion from '../Paginacion';
+import { etiquetaMotivo } from '../../utils/motivosVisita';
+import { obtenerHistorial } from '../../api/accesoApi';
+import { formatearFechaHora } from '../../utils/fecha';
+import { getApiErrorMessage } from '../../utils/apiError';
+import { notifyError } from '../../utils/feedback';
+
+const ETIQUETAS_ORIGEN = {
+    visitante: 'Visita',
+    propietario: 'Propietario',
+    externo: 'Externo',
+};
 
 const RegistroPasado = () => {
     const [historial, setHistorial] = useState([]);
@@ -22,19 +32,12 @@ const RegistroPasado = () => {
     useEffect(() => {
         const fetchHistorial = async () => {
             try {
-                const token = localStorage.getItem('token');
-
-                const res = await axios.get('http://localhost:4000/api/acceso/historial', {
-                    headers: {
-                        Authorization: `Bearer ${token}`
-                    }
-                });
-
-                setHistorial(res.data);
+                const { data } = await obtenerHistorial();
+                setHistorial(data);
             } catch (error) {
                 console.error("Error al cargar el historial:", error.response?.data || error.message);
                 if (error.response?.status === 401) {
-                    alert("Sesión expirada o no autorizada. Por favor, inicia sesión de nuevo.");
+                    notifyError(getApiErrorMessage(error));
                 }
             }
         };
@@ -43,14 +46,15 @@ const RegistroPasado = () => {
 
     return (
         <div className="historial-container">
-            <h2 className="historial-titulo">Historial de Visitas (Registro Pasado)</h2>
+            <h2 className="historial-titulo">Historial de Ingresos y Salidas</h2>
             <div className="historial-tabla-scroll">
                 <table className="historial-tabla">
                     <thead>
                         <tr>
-                            <th>Visitante</th>
+                            <th>Nombre</th>
+                            <th>Origen</th>
                             <th>Vehículo</th>
-                            <th>Apto Visitado</th>
+                            <th>Destino</th>
                             <th>Entrada</th>
                             <th>Salida</th>
                         </tr>
@@ -58,31 +62,62 @@ const RegistroPasado = () => {
                     <tbody>
                         {historialPagina.length > 0 ? (
                             historialPagina.map(v => (
-                                <tr key={v.id}>
+                                <tr key={`${v.fuente}-${v.id}`}>
                                     <td>
                                         <strong>{v.nombre_visitante}</strong>
-                                        <span className="historial-sub">{v.identificacion_visitante}</span>
+                                        {v.identificacion_visitante && (
+                                            <span className="historial-sub">{v.identificacion_visitante}</span>
+                                        )}
+                                    </td>
+                                    <td>
+                                        <strong>{ETIQUETAS_ORIGEN[v.origen] || v.origen}</strong>
+                                        {v.motivo && (
+                                            <span className="historial-sub">{etiquetaMotivo(v.motivo)}</span>
+                                        )}
                                     </td>
                                     <td>
                                         {v.placa_vehiculo ? (
-                                            <span className="historial-placa">{v.placa_vehiculo}</span>
+                                            <>
+                                                <span className="historial-placa">{v.placa_vehiculo}</span>
+                                                {v.tipo_vehiculo && (
+                                                    <span className="historial-sub">
+                                                        {v.tipo_vehiculo === 'moto' ? 'Moto' : 'Carro'}
+                                                        {v.ocupa_cupo === false ? ' · sin cupo' : ''}
+                                                    </span>
+                                                )}
+                                            </>
                                         ) : 'Peatón'}
                                     </td>
                                     <td>
-                                        Apto {v.casa_apto}
-                                        <span className="historial-sub">{v.visitado_nombre}</span>
+                                        {v.casa_apto ? (
+                                            <>
+                                                Apto {v.casa_apto}
+                                                {v.visitado_nombre && (
+                                                    <span className="historial-sub">{v.visitado_nombre}</span>
+                                                )}
+                                            </>
+                                        ) : (v.visitado_nombre || 'Administración')}
                                     </td>
-                                    <td>{new Date(v.fecha_entrada).toLocaleString()}</td>
+                                    <td>{formatearFechaHora(v.fecha_entrada)}</td>
                                     <td>
-                                        {v.fecha_salida
-                                            ? new Date(v.fecha_salida).toLocaleString()
-                                            : <span className="historial-en-edificio">En Edificio</span>}
+                                        {v.fecha_salida ? (
+                                            formatearFechaHora(v.fecha_salida)
+                                        ) : (
+                                            <span className="historial-en-edificio">Dentro</span>
+                                        )}
+                                        {v.origen === 'visitante' && v.placa_vehiculo && (
+                                            <span className="historial-sub">
+                                                Vehículo: {v.fecha_salida_vehiculo
+                                                    ? formatearFechaHora(v.fecha_salida_vehiculo)
+                                                    : 'Dentro'}
+                                            </span>
+                                        )}
                                     </td>
                                 </tr>
                             ))
                         ) : (
                             <tr>
-                                <td colSpan="5" className="tabla-vacia">No hay registros disponibles</td>
+                                <td colSpan="6" className="tabla-vacia">No hay registros disponibles</td>
                             </tr>
                         )}
                     </tbody>

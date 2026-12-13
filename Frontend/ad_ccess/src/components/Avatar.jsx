@@ -1,4 +1,5 @@
 import React from 'react';
+import { urlArchivo } from '../api/axios';
 
 const Avatar = ({ src, nombre, size = '40px', fontSize = '1rem' }) => {
     const [error, setError] = React.useState(false);
@@ -36,7 +37,7 @@ const Avatar = ({ src, nombre, size = '40px', fontSize = '1rem' }) => {
     return (
         <div style={estiloContenedor}>
             <img 
-                src={src.startsWith('http') ? src : `http://localhost:4000${src}`} 
+                src={urlArchivo(src)} 
                 alt={nombre}
                 style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                 onError={() => setError(true)}

@@ -16,6 +16,7 @@ import "./assets/css/stylePerfilUsuario.css";
 import "./assets/css/styleSidebar.css";
 import "./assets/css/styleDashboard.css";
 import "./assets/css/styleConserje.css";
+import "./assets/css/styleParqueadero.css";
 
 import ConfiguracionInicial from "./pages/ConfiguracionInicial.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
@@ -37,6 +38,7 @@ function App() {
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/visitantes" element={<Dashboard />} />
         <Route path="/parqueadero" element={<Dashboard />} />
+        <Route path="/historial" element={<Dashboard />} />
         <Route path="/minuta" element={<Dashboard />} />
         <Route path="/noticias" element={<Dashboard />} />
         <Route path="/perfil" element={<Dashboard />} />
@@ -58,9 +60,6 @@ function App() {
         <Route path="/usuario/:id" element={<PerfilUsuario />} />
 
         <Route path="/registrar-usuario/:id?" element={<RegistrarUsuario />} />
-
-        <Route path="/parqueadero" element={<Dashboard />} />
-        <Route path="/minuta" element={<Dashboard />} />
       </Routes>
     </Router>
   );

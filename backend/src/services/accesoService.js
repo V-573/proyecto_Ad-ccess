@@ -1,134 +1,177 @@
-import pool from '../config/db.js';
+import * as AccesoRepository from '../repositories/accesoRepository.js';
+import * as ParqueaderoRepository from '../repositories/parqueaderoRepository.js';
+import * as ParqueaderoService from './parqueaderoService.js';
+import * as UsuarioRepository from '../repositories/usuarioRepository.js';
+import { withTransaction } from '../utils/transaction.js';
+import { normalizarPlaca } from '../utils/placa.js';
+import { normalizarTipoVehiculo, tipoOcupaCupo } from '../utils/parqueadero.js';
+import { AppError } from '../errors/AppError.js';
 
+export const MOTIVOS_PERMITIDOS = ['personal', 'trabajador', 'domicilio', 'mantenimiento', 'administracion'];
 
 export const obtenerEstadoParqueadero = async () => {
-    try {
-        // Verifica que la tabla se llame 'unidades_residenciales' 
-        // y la columna 'parqueaderos_totales'
-        const unidadRes = await pool.query("SELECT parqueaderos_totales FROM unidades_residenciales LIMIT 1");
-        
-        // Si la tabla está vacía, esto daría error, por eso el check:
-        const totalCapacidad = unidadRes.rows.length > 0 ? parseInt(unidadRes.rows[0].parqueaderos_totales) : 0;
-
-        const ocupadosRes = await pool.query(
-            "SELECT COUNT(*)::int FROM registros_acceso WHERE tiene_vehiculo = TRUE AND fecha_salida IS NULL"
-        );
-        
-        const ocupados = ocupadosRes.rows[0].count || 0;
-
-        return {
-            total: totalCapacidad,
-            ocupados: ocupados,
-            disponibles: Math.max(0, totalCapacidad - ocupados)
-        };
-    } catch (error) {
-        // ESTO TE DIRÁ EL ERROR REAL EN LA TERMINAL DEL BACKEND
-        console.error("ERROR CRÍTICO EN obtenerEstadoParqueadero:", error.message);
-        throw error; 
-    }
+    return ParqueaderoService.obtenerEstadoParqueadero();
 };
 
-export const registrarEntrada = async (datos, usuario_id) => {
-    // IMPORTANTE: Los nombres aquí deben coincidir con lo que envías en el frontend (datosAEnviar)
-    const { 
-        nombre_visitante, 
-        identificacion_visitante, 
-        usuario_visitado_id, 
-        motivo, 
-        observaciones, 
-        tiene_vehiculo, 
-        placa_vehiculo 
+export const registrarEntrada = async (datos, usuarioId) => {
+    const {
+        nombre_visitante,
+        identificacion_visitante,
+        usuario_visitado_id,
+        motivo,
+        observaciones,
+        tiene_vehiculo,
+        placa_vehiculo,
+        tipo_vehiculo,
+        destino_administracion,
     } = datos;
-    
-    // Validar cupo si trae vehículo
-    if (tiene_vehiculo) {
-        const estado = await obtenerEstadoParqueadero();
-        if (estado.disponibles <= 0) {
-            const error = new Error("CAPACIDAD_PARQUEADERO_AGOTADA");
-            error.status = 400; // Para que el controlador sepa que es un error de cliente
-            throw error;
-        }
+
+    const motivoNormalizado = typeof motivo === 'string' ? motivo.trim().toLowerCase() : motivo;
+
+    if (motivoNormalizado && !MOTIVOS_PERMITIDOS.includes(motivoNormalizado)) {
+        throw new AppError('MOTIVO_INVALIDO', 400, 'Motivo de visita inválido');
     }
 
-    // El INSERT debe usar los nombres de las columnas de tu tabla SQL
-    const res = await pool.query(
-        `INSERT INTO registros_acceso 
-        (nombre_visitante, identificacion_visitante, usuario_visitado_id, motivo, conserje_id, observaciones, tiene_vehiculo, placa_vehiculo) 
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *`,
-        [
-            nombre_visitante, 
-            identificacion_visitante, 
-            usuario_visitado_id, 
-            motivo, 
-            usuario_id, 
-            observaciones || '', 
-            tiene_vehiculo || false, 
-            tiene_vehiculo ? placa_vehiculo.toUpperCase() : null
-        ]
-    );
-    return res.rows[0];
-};
+    const esAdministracion = destino_administracion === true
+        || usuario_visitado_id === 'administracion'
+        || motivoNormalizado === 'administracion';
+    const usuarioVisitadoId = esAdministracion ? null : usuario_visitado_id;
 
+    const placaNormalizada = tiene_vehiculo ? normalizarPlaca(placa_vehiculo) : null;
+
+    if (tiene_vehiculo && !placaNormalizada) {
+        throw new AppError('PLACA_REQUERIDA', 400, 'La placa del vehículo es obligatoria.');
+    }
+
+    if (tiene_vehiculo && (tipo_vehiculo === undefined || tipo_vehiculo === null || tipo_vehiculo === '')) {
+        throw new AppError(
+            'TIPO_VEHICULO_REQUERIDO',
+            400,
+            'Debe indicar si el vehículo es carro o moto.'
+        );
+    }
+
+    const tipoNormalizado = tiene_vehiculo ? normalizarTipoVehiculo(tipo_vehiculo) : null;
+
+    return withTransaction(async (client) => {
+        if (!esAdministracion) {
+            if (!usuarioVisitadoId) {
+                throw new AppError(
+                    'PROPIETARIO_REQUERIDO',
+                    400,
+                    'Selecciona un propietario o el tipo Administración.'
+                );
+            }
+
+            const propietario = await UsuarioRepository.findById(usuarioVisitadoId, client);
+
+            if (!propietario || propietario.rol !== 'propietario' || !propietario.activo) {
+                throw new AppError(
+                    'PROPIETARIO_INACTIVO',
+                    400,
+                    'El propietario seleccionado no existe o está desactivado.'
+                );
+            }
+        }
+
+        const unidad = await ParqueaderoRepository.findUnidadForUpdate(client);
+        const ocupaCupo = tiene_vehiculo
+            ? tipoOcupaCupo(tipoNormalizado, unidad)
+            : false;
+
+        if (tiene_vehiculo) {
+            const movimiento = await ParqueaderoRepository.findMovimientoActivoByPlaca(
+                placaNormalizada,
+                client
+            );
+
+            if (movimiento) {
+                throw new AppError(
+                    'VEHICULO_YA_DENTRO',
+                    409,
+                    'El vehículo ya está registrado dentro.'
+                );
+            }
+
+            const visitanteActivo = await ParqueaderoRepository.findVisitanteVehiculoActivoByPlaca(
+                placaNormalizada,
+                client
+            );
+
+            if (visitanteActivo) {
+                throw new AppError(
+                    'VEHICULO_YA_DENTRO',
+                    409,
+                    'El vehículo ya está registrado dentro.'
+                );
+            }
+
+            if (ocupaCupo) {
+                const estado = await ParqueaderoService.calcularEstado(client);
+
+                if (estado.total <= 0) {
+                    throw new AppError(
+                        'PARQUEADERO_NO_CONFIGURADO',
+                        400,
+                        'El parqueadero no tiene cupos configurados.'
+                    );
+                }
+
+                if (estado.cupos_no_residentes <= 0) {
+                    throw new AppError(
+                        'SIN_CUPO_NO_RESIDENTES',
+                        409,
+                        'No hay cupos de parqueadero disponibles para vehículos no residentes.'
+                    );
+                }
+            }
+        }
+
+        return AccesoRepository.insertarEntrada({
+            nombre_visitante,
+            identificacion_visitante,
+            usuario_visitado_id: usuarioVisitadoId,
+            motivo: motivoNormalizado,
+            conserje_id: usuarioId,
+            observaciones: observaciones || '',
+            tiene_vehiculo: tiene_vehiculo || false,
+            placa_vehiculo: tiene_vehiculo ? placaNormalizada : null,
+            tipo_vehiculo: tipoNormalizado,
+            ocupa_cupo: ocupaCupo,
+        }, client);
+    });
+};
 
 export const registrarSalida = async (registroId) => {
-    const res = await pool.query(
-        "UPDATE registros_acceso SET fecha_salida = CURRENT_TIMESTAMP WHERE id = $1 AND fecha_salida IS NULL RETURNING *",
-        [registroId]
-    );
-    return res.rows[0];
+    const registro = await AccesoRepository.actualizarSalida(registroId);
+
+    if (!registro) {
+        throw new AppError(
+            'REGISTRO_NO_ENCONTRADO',
+            404,
+            'Registro no encontrado o ya finalizado'
+        );
+    }
+
+    return registro;
 };
 
 export const listarMovimientos = async () => {
-    const res = await pool.query(`
-        SELECT r.*, u.nombre_completo as visitado_nombre, g.nombre_completo as conserje_nombre
-        FROM registros_acceso r
-        LEFT JOIN usuarios u ON r.usuario_visitado_id = u.id
-        LEFT JOIN usuarios g ON r.conserje_id = g.id
-        ORDER BY r.fecha_entrada DESC
-    `);
-    return res.rows;
+    return AccesoRepository.listarMovimientos();
 };
 
-// Para el resumen de la pantalla de INICIO (Personas que no han salido)
 export const obtenerPresentes = async () => {
-    const res = await pool.query(`
-        SELECT r.id, r.nombre_visitante, r.identificacion_visitante, 
-               u.casa_apto, r.fecha_entrada, r.motivo
-        FROM registros_acceso r
-        JOIN usuarios u ON r.usuario_visitado_id = u.id
-        WHERE r.fecha_salida IS NULL
-        ORDER BY r.fecha_entrada DESC
-    `);
-    return res.rows;
+    return AccesoRepository.listarPresentes();
 };
 
-// Para la pantalla de VISITANTES (Historial reciente para marcar salidas)
 export const listarVisitantesActivos = async () => {
-    const res = await pool.query(`
-        SELECT r.*, u.nombre_completo as visitado_nombre, u.casa_apto
-        FROM registros_acceso r
-        JOIN usuarios u ON r.usuario_visitado_id = u.id
-        WHERE r.fecha_salida IS NULL  -- <--- ESTO ES LO CLAVE: Solo los que no han salido
-        ORDER BY r.fecha_entrada DESC
-    `);
-    return res.rows;
+    return AccesoRepository.listarVisitantesActivos();
 };
-
 
 export const listarHistorialVisitantes = async () => {
-    const res = await pool.query(`
-        SELECT 
-            r.id,
-            r.nombre_visitante,
-            r.identificacion_visitante,
-            r.placa_vehiculo,
-            r.fecha_entrada,
-            r.fecha_salida,
-            u.nombre_completo as visitado_nombre,
-            u.casa_apto
-        FROM registros_acceso r
-        JOIN usuarios u ON r.usuario_visitado_id = u.id
-        ORDER BY r.fecha_entrada DESC
-    `);
-    return res.rows;
+    return AccesoRepository.listarHistorial();
+};
+
+export const listarActivos = async () => {
+    return AccesoRepository.listarActivos();
 };

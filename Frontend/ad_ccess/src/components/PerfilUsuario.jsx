@@ -1,8 +1,18 @@
 import React, { useEffect, useState, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import clienteAxios from "../api/axios";
+import { obtenerUsuario } from "../api/usuariosApi";
+import { urlArchivo } from "../api/axios";
+import { getApiErrorMessage } from "../utils/apiError";
+import { notifyError } from "../utils/feedback";
 import Sidebar from "../components/Sidebar";
 import Avatar from "./Avatar";
+
+const ETIQUETAS_PARQUEADERO = {
+  habilitado: "Parqueadero habilitado hoy",
+  siempre: "Parqueadero habilitado todos los días",
+  fuera_turno: "Fuera de turno hoy",
+  desactivado: "Desactivado por administración",
+};
 
 const PerfilUsuario = () => {
   const { id } = useParams();
@@ -13,14 +23,11 @@ const PerfilUsuario = () => {
   const cargarPerfil = useCallback(async () => {
     try {
       setCargando(true);
-      const token = localStorage.getItem("token");
-      const res = await clienteAxios.get(`/auth/usuario/${id}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      setPerfil(res.data);
+      const { data } = await obtenerUsuario(id);
+      setPerfil(data);
     } catch (error) {
       console.error("Error al cargar perfil:", error);
-      alert("Error al cargar perfil");
+      notifyError(getApiErrorMessage(error, "Error al cargar perfil"));
       navigate("/usuarios"); // Redirigir si hay error
     } finally {
       setCargando(false);
@@ -99,11 +106,7 @@ const PerfilUsuario = () => {
                       className="familiar-card-mini"
                     >
                       <img
-                        src={
-                          f.foto
-                            ? `http://localhost:4000${f.foto}`
-                            : "/default-avatar.png"
-                        }
+                        src={f.foto ? urlArchivo(f.foto) : "/default-avatar.png"}
                         alt={f.nombre}
                         className="foto-familiar-mini"
                       />
@@ -125,9 +128,14 @@ const PerfilUsuario = () => {
               <ul className="vehiculos-lista">
                 {perfil.vehiculos?.length > 0 ? (
                   perfil.vehiculos.map((v) => (
-                    <li key={v.id || v.placa}>
-                      <i className="ph ph-car"></i> {v.placa} - {v.tipo} (
-                      {v.color})
+                    <li key={v.id || v.placa} className="vehiculo-item">
+                      <div className="vehiculo-datos">
+                        <strong><i className="ph ph-car"></i> {v.placa}</strong>
+                        <span>{v.tipo === 'moto' ? 'Moto' : 'Carro'} ({v.color})</span>
+                      </div>
+                      <span className={`vehiculo-estado vehiculo-estado--${v.estado_parqueadero || 'desactivado'}`}>
+                        {ETIQUETAS_PARQUEADERO[v.estado_parqueadero] || 'Sin estado'}
+                      </span>
                     </li>
                   ))
                 ) : (

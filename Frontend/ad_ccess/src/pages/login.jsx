@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import clienteAxios from '../api/axios';
+import { login as loginApi } from '../api/usuariosApi';
+import { getApiErrorMessage } from '../utils/apiError';
+import { notifyError } from '../utils/feedback';
 
 const Login = () => {
     const [credenciales, setCredenciales] = useState({ email: '', password: '' });
@@ -13,7 +15,7 @@ const Login = () => {
 const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-        const respuesta = await clienteAxios.post('/auth/login', credenciales);
+        const respuesta = await loginApi(credenciales);
         
         // 1. Guardamos el TOKEN para las peticiones
         localStorage.setItem('token', respuesta.data.token);
@@ -33,7 +35,7 @@ const handleSubmit = async (e) => {
 
     } catch (error) {
         console.error(error);
-        alert(error.response?.data?.error || "Error al iniciar sesión");
+        notifyError(getApiErrorMessage(error, "Error al iniciar sesión"));
     }
 };
 

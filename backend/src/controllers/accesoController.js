@@ -1,50 +1,39 @@
 import * as AccesoService from '../services/accesoService.js';
-import * as UsuarioService from '../services/usuarioService.js'
-import pool from '../config/db.js'; // O donde tengas tu conexión a la base de datos
+import * as UsuarioService from '../services/usuarioService.js';
+import { AppError } from '../errors/AppError.js';
 
-export const entrada = async (req, res) => {
+export const entrada = async (req, res, next) => {
     try {
         const nuevoRegistro = await AccesoService.registrarEntrada(req.body, req.usuario.id);
         res.status(201).json(nuevoRegistro);
     } catch (error) {
-        if (error.message === "CAPACIDAD_PARQUEADERO_AGOTADA") {
-            return res.status(400).json({ error: "No hay cupos de parqueadero disponibles." });
+        if (error instanceof AppError) {
+            return next(error);
         }
         res.status(500).json({ error: "Error al registrar entrada" });
     }
 };
 
-export const salida = async (req, res) => {
+export const salida = async (req, res, next) => {
     try {
-        const { id } = req.params; // Captura el número 6 de la URL
+        const { id } = req.params;
         const registro = await AccesoService.registrarSalida(id);
-        
-        if (!registro) {
-            // Si el service devuelve null, es que ya tenía salida o no existe
-            return res.status(404).json({ error: "Registro no encontrado o ya finalizado" });
-        }
-        
+
         res.json({ mensaje: "Salida registrada con éxito", registro });
     } catch (error) {
+        if (error instanceof AppError) {
+            return next(error);
+        }
         console.error(error);
         res.status(500).json({ error: "Error interno al procesar salida" });
     }
 };
 
-// export const obtenerHistorial = async (req, res) => {
-//     try {
-//         const historial = await AccesoService.listarMovimientos();
-//         res.json(historial);
-//     } catch (error) {
-//         res.status(500).json({ error: "Error al obtener historial" });
-//     }
-// };
-
 export const buscarPropietario = async (req, res) => {
     try {
-        const { q } = req.query; // El término de búsqueda vendrá en la URL: ?q=502
+        const { q } = req.query;
         if (!q) return res.json([]);
-        
+
         const propietarios = await UsuarioService.buscarPropietarioPorFiltro(q);
         res.json(propietarios);
     } catch (error) {
@@ -73,7 +62,6 @@ export const consultarEstadoParqueadero = async (req, res) => {
     }
 };
 
-
 export const obtenerHistorial = async (req, res) => {
     try {
         const historial = await AccesoService.listarHistorialVisitantes();
@@ -83,28 +71,21 @@ export const obtenerHistorial = async (req, res) => {
     }
 };
 
-
 export const obtenerVisitantesActivos = async (req, res) => {
     try {
-        // Usamos el nombre REAL de tu tabla: registros_acceso
-        // Usamos fecha_salida en lugar de hora_salida
-        const query = `
-            SELECT 
-                id, 
-                nombre_visitante, 
-                identificacion_visitante AS identificacion, 
-                fecha_entrada,
-                placa_vehiculo
-            FROM public.registros_acceso 
-            WHERE fecha_salida IS NULL 
-            ORDER BY fecha_entrada DESC
-        `;
-        
-        const resultado = await pool.query(query);
-        res.json(resultado.rows);
+        const activos = await AccesoService.listarActivos();
+        res.json(activos);
     } catch (error) {
-        // Esto imprimirá el error real en tu terminal si algo falla
         console.error("DETALLE DEL ERROR EN EL SERVIDOR:", error);
         res.status(500).json({ error: "Error al obtener visitantes de la tabla registros_acceso" });
+    }
+};
+
+export const obtenerListaGestion = async (req, res) => {
+    try {
+        const datos = await AccesoService.listarVisitantesActivos();
+        res.json(datos);
+    } catch (error) {
+        res.status(500).json({ error: "Error al obtener lista" });
     }
 };
